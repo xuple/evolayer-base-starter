@@ -43,6 +43,13 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   `spomky-labs/cbor-php` `3.4` requires it. `composer audit --locked` is
   clean.
 
+- Updated the npm lock to clear the critical `cross-spawn` advisory
+  GHSA-ghv9-86vm-4v8m (command injection on Windows when spawning batch
+  files), which the starter's CI audit gate reported against the locked
+  `cross-spawn` `7.0.6`: `7.0.6` → `7.1.2`, within ESLint's existing `^7.0.6` range (development only).
+  `npm audit` reports no vulnerabilities, so `npm run audit:full` passes again
+  without using the dated ESLint exception.
+
 ### Changed
 
 - Moved runtime packages in the lock together with the security update.
