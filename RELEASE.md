@@ -18,7 +18,8 @@ Current starter release: **v0.2.2**. It exact-pins
 **xuple/evolayer-base v0.2.0**, as `v0.2.0` and `v0.2.1` did. `v0.2.1` corrected
 the tracked resync manifest; `v0.2.2` carries the security lock refreshes, the
 PHP 8.5 / Node 24 CI matrix, the SSR listener binding, configurable trusted
-proxies, and the Boost 2.10 guidance listed in `CHANGELOG.md`. Future fixes use new releases; do not move
+proxies, the Boost 2.10 guidance, the `cross-spawn` advisory fix and the
+corrected starter agent guides listed in `CHANGELOG.md`. Future fixes use new releases; do not move
 published tags.
 
 ## Prerelease history (0.2.0 train)
@@ -131,12 +132,15 @@ operator-controlled data operation.
 
 ## 0.2 RC dependency-audit boundary
 
-**Status for `v0.2.2`: cleared.** The November lock refresh (`typescript-eslint`
-`8.73.0` and its `minimatch`) removed the deferred chain; `npm audit` reports no
-vulnerabilities, so `npm run audit:full` passes without using the exception and
-its 2026-11-30 expiry no longer gates CI. The allowlist and its tests stay in
-`scripts/check-npm-audit.mjs` so a reappearance of the same chain is still
-classified rather than silently accepted. The rest of this section is the
+**Status for `v0.2.2`: not in use.** The November lock refresh
+(`typescript-eslint` `8.73.0` and its `minimatch`) removed the deferred chain,
+and the December `cross-spawn` `7.1.2` update cleared the one critical advisory
+raised since (GHSA-ghv9-86vm-4v8m, outside the allowlist). `npm audit` reports
+no vulnerabilities, so `scripts/check-npm-audit.mjs` exits before its date
+check and the expired 2026-11-30 date gates nothing. If the reviewed chain
+reappears, the check fails on that date until the exception is reviewed again.
+The allowlist and its tests stay so such a reappearance is classified rather
+than silently accepted. The rest of this section is the
 historical record for the 0.2 RC line.
 
 Production dependencies audit cleanly:
