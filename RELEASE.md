@@ -356,6 +356,35 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
     and runtime tree recorded above. It does not automatically cover a later
     commit or a changed runtime tree.
 
+    **`v0.2.2` release candidate status — Human browser smoke: PASSED.**
+
+    | Field | Value |
+    | --- | --- |
+    | Tester | Ed Yeboah |
+    | Date | 2026-12-03 |
+    | Desktop | Google Chrome on Windows 11 (version not recorded) |
+    | Mobile | Google Chrome on a Motorola moto g06 (version not recorded) |
+    | Runtime commit | `9a20d12b629d48b609b392229754d4174794537c` |
+    | Commit tree | `30119e1b2c579404942932d4b37038c4474ccd7e` |
+    | Runtime tree | `9b289c76e6d56d4a03e6735c413861b7c581574c` (after the demo-profile finalizer) |
+
+    Every documented checklist item passed: the public `/` explainer; the login
+    form and a new registration, which landed on `/home`; the Home launcher with
+    its command bar; the command bar opening the palette by click on desktop and
+    by tap on the phone; `Cmd`/`Ctrl`+`K` opening the palette; the Settings
+    Profile, Security and Appearance tabs; logout returning to `/`; and
+    `/dashboard`. The server log showed the corresponding requests and the
+    application logged no errors.
+
+    Environment: a clean checkout of the runtime commit, finalized with
+    `EVOLAYER_BASE_INSTALL_PROFILE=demo` as CI does, production-built client
+    and SSR assets with no Vite dev server, the commit's own Inertia SSR server,
+    and PHP served by `php artisan serve` over plain-HTTP LAN rather than
+    Nginx/PHP-FPM. Social-preview verification (item 6) remains outstanding.
+
+    This 2026-12-03 attestation applies to the runtime commit and trees recorded
+    above. The commit that records it changes only this file.
+
 6. **Manual social preview smoke** — run on a staging/production URL with real
    `APP_URL` / optional `SITE_URL` values. Verify at least Slack, Teams,
    Discord, LinkedIn Post Inspector, Meta Sharing Debugger, WhatsApp, and
