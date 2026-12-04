@@ -4,7 +4,7 @@ The starter (`xuple/evolayer-base-starter`) ships alongside the package
 (`xuple/evolayer-base`). The authoritative release flow lives in the **package's
 `RELEASE.md`**; this is the starter-specific summary. Base and the starter are
 free/public MIT projects on GitHub and Packagist. The current public release is
-`xuple/evolayer-base-starter v0.2.0`, consuming the exact-pinned
+`xuple/evolayer-base-starter v0.2.2`, consuming the exact-pinned
 `xuple/evolayer-base v0.2.0`. GitHub is the public publication source.
 
 Web IA is part of the release posture: `evodevops.com` teaches and markets the
@@ -14,8 +14,12 @@ marketing routes expose that same page at `/about`.
 
 ## Current public release
 
-Current starter release: **v0.2.0**. It exact-pins
-**xuple/evolayer-base v0.2.0**. Future fixes use new releases; do not move
+Current starter release: **v0.2.2**. It exact-pins
+**xuple/evolayer-base v0.2.0**, as `v0.2.0` and `v0.2.1` did. `v0.2.1` corrected
+the tracked resync manifest; `v0.2.2` carries the security lock refreshes, the
+PHP 8.5 / Node 24 CI matrix, the SSR listener binding, configurable trusted
+proxies, the Boost 2.10 guidance, the `cross-spawn` advisory fix and the
+corrected starter agent guides listed in `CHANGELOG.md`. Future fixes use new releases; do not move
 published tags.
 
 ## Prerelease history (0.2.0 train)
@@ -128,6 +132,17 @@ operator-controlled data operation.
 
 ## 0.2 RC dependency-audit boundary
 
+**Status for `v0.2.2`: not in use.** The November lock refresh
+(`typescript-eslint` `8.73.0` and its `minimatch`) removed the deferred chain,
+and the December `cross-spawn` `7.1.2` update cleared the one critical advisory
+raised since (GHSA-ghv9-86vm-4v8m, outside the allowlist). `npm audit` reports
+no vulnerabilities, so `scripts/check-npm-audit.mjs` exits before its date
+check and the expired 2026-11-30 date gates nothing. If the reviewed chain
+reappears, the check fails on that date until the exception is reviewed again.
+The allowlist and its tests stay so such a reappearance is classified rather
+than silently accepted. The rest of this section is the
+historical record for the 0.2 RC line.
+
 Production dependencies audit cleanly:
 
 ```bash
@@ -155,6 +170,13 @@ fix appears, the advisory or package scope changes, severity escalates to
 critical, or any unrecognised high finding appears. Low- and moderate-severity
 findings remain visible in npm's full report but do not block this bounded
 exception check.
+
+## Stable v0.2.2 dependency state
+
+`v0.2.2` keeps the exact Base `v0.2.0` pin. Its committed locks pass
+`composer audit --locked` and `npm audit` with no advisories, resolved on
+PHP 8.4 (the declared floor, now `^8.4.1`) and tested on PHP 8.4 and 8.5 with
+Node 24, for both the demo and application install profiles.
 
 ## Stable v0.2.0 dependency state
 
@@ -239,6 +261,24 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
    for ThreadStudio runtime selection. **NVIDIA / OpenCode / OpenRouter** remain
    router-backed diagnostic-eligible probe candidates, not runtime-approved
    ThreadStudio providers.
+   **`v0.2.2` release candidate status — Live AI: OpenAI PASSED; Gemini
+   non-streaming smoke WAIVED by the owner.**
+
+   | Check | Gemini (`gemini-flash-latest`) | OpenAI (`gpt-4o-mini`) |
+   | --- | --- | --- |
+   | `evolayer:ai:smoke-test` | blocked by the provider (below); waived | passed |
+   | `evolayer:ai:stream-check` | passed, about 22:20 UTC 2026-12-03 (8 `TextDelta` events, all six fields) | passed (241 `TextDelta` events, all six fields) |
+
+   Run on 2026-12-03 against runtime commit
+   `9a20d12b629d48b609b392229754d4174794537c` on a LAN host, PHP 8.5.13. From
+   about 22:24 UTC every Gemini generation request returned HTTP 503
+   `UNAVAILABLE`: "This model is currently experiencing high demand. Spikes in
+   demand are usually temporary. Please try again later." The same 503 came
+   back on `gemini-2.5-flash` and `gemini-flash-lite-latest` (diagnostic
+   overrides only), and later on the stream check too, while the key's model
+   listing returned 200. The Gemini non-streaming smoke test was therefore not
+   passed. It was waived by the owner, Ed Yeboah, on 2026-12-04. This is a
+   waiver, not a pass.
 5. **Manual runtime smoke** — the following checks exercise browser behaviour
    that HTTP/string tests cannot verify. A human must perform them before
    tagging a release; no agent may claim these passed without actually running
@@ -334,6 +374,35 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
     and runtime tree recorded above. It does not automatically cover a later
     commit or a changed runtime tree.
 
+    **`v0.2.2` release candidate status — Human browser smoke: PASSED.**
+
+    | Field | Value |
+    | --- | --- |
+    | Tester | Ed Yeboah |
+    | Date | 2026-12-03 |
+    | Desktop | Google Chrome on Windows 11 (version not recorded) |
+    | Mobile | Google Chrome on a Motorola moto g06 (version not recorded) |
+    | Runtime commit | `9a20d12b629d48b609b392229754d4174794537c` |
+    | Commit tree | `30119e1b2c579404942932d4b37038c4474ccd7e` |
+    | Runtime tree | `9b289c76e6d56d4a03e6735c413861b7c581574c` (after the demo-profile finalizer) |
+
+    Every documented checklist item passed: the public `/` explainer; the login
+    form and a new registration, which landed on `/home`; the Home launcher with
+    its command bar; the command bar opening the palette by click on desktop and
+    by tap on the phone; `Cmd`/`Ctrl`+`K` opening the palette; the Settings
+    Profile, Security and Appearance tabs; logout returning to `/`; and
+    `/dashboard`. The server log showed the corresponding requests and the
+    application logged no errors.
+
+    Environment: a clean checkout of the runtime commit, finalized with
+    `EVOLAYER_BASE_INSTALL_PROFILE=demo` as CI does, production-built client
+    and SSR assets with no Vite dev server, the commit's own Inertia SSR server,
+    and PHP served by `php artisan serve` over plain-HTTP LAN rather than
+    Nginx/PHP-FPM. Social-preview verification (item 6) remains outstanding.
+
+    This 2026-12-03 attestation applies to the runtime commit and trees recorded
+    above. The commit that records it changes only this file.
+
 6. **Manual social preview smoke** — run on a staging/production URL with real
    `APP_URL` / optional `SITE_URL` values. Verify at least Slack, Teams,
    Discord, LinkedIn Post Inspector, Meta Sharing Debugger, WhatsApp, and
@@ -364,7 +433,7 @@ migrate/seed, generate Wayfinder and ontology, and then pass `npm install`,
 ## Distribution
 
 `xuple/evolayer-base` and `xuple/evolayer-base-starter` are **public on GitHub
-and published on Packagist**. The published Starter `v0.2.0` consumes Base
+and published on Packagist**. The published Starter `v0.2.2` consumes Base
 `v0.2.0`, exact-pinned while `0.x`, from Packagist. **GitHub is the public
 publication source**. See the package `RELEASE.md` for the package-first release
 flow.
