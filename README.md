@@ -174,7 +174,7 @@ Sibling EvoDevOps layers (`evolayer.commerce.*`, `evolayer.saas.*`, `evolayer.rl
 
 ## Project Status
 
-EvoLayer is pre-1.0. Base and the starter are free/public MIT projects published on GitHub and Packagist. See [RELEASE.md](RELEASE.md) and [CHANGELOG.md](CHANGELOG.md).
+EvoLayer is pre-1.0. Base and the starter are free/public MIT projects published on GitHub and Packagist. See [RELEASE.md](RELEASE.md) and [CHANGELOG.md](CHANGELOG.md). Xuple publishes and maintains this code and develops it with the help of coding agents. Some older commits name a tool or model that helped write them; such a line does not describe the full authorship of the change.
 
 ---
 
