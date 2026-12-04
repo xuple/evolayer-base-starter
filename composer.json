@@ -67,7 +67,7 @@
     "evolayer:resync": [
       "@php artisan evolayer:resync",
       "@php artisan vendor:publish --tag=evolayer-base-config --force",
-      "@php artisan vendor:publish --tag=evolayer-base-ontology --force",
+      "@php scripts/evolayer-publish-ontology.php",
       "@php artisan route:clear --ansi",
       "@php artisan wayfinder:generate --with-form --no-interaction",
       "@php artisan evolayer:ontology:compile --no-erd --no-interaction"

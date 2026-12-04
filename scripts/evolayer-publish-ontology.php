@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Guarded Base ontology publish, run by `composer evolayer:resync`.
+ *
+ * The application's `ontology.yaml` is the host ontology slot. When it declares
+ * `namespace: evolayer.base` it is a published (and possibly customised) copy of
+ * Base's ontology, and resync refreshes it from the package, as it always has.
+ * When it declares any other namespace it is the application's own ontology,
+ * and resync must not replace it with the Base stub.
+ *
+ *   php scripts/evolayer-publish-ontology.php            decide, then publish or skip
+ *   php scripts/evolayer-publish-ontology.php --check    print the decision only
+ *   ... --path=<file>                                    host ontology to inspect
+ *                                                        (default: ./ontology.yaml)
+ *
+ * Exit codes: 0 published or skipped; 1 refused (unreadable file, invalid YAML,
+ * or no string `namespace` key), so resync stops before anything is overwritten.
+ */
+
+use Symfony\Component\Yaml\Exception\ParseException;
+use Symfony\Component\Yaml\Yaml;
+
+$root = dirname(__DIR__);
+
+require $root.'/vendor/autoload.php';
+
+const BASE_NAMESPACE = 'evolayer.base';
+
+$checkOnly = in_array('--check', $argv, true);
+$path = $root.'/ontology.yaml';
+
+foreach ($argv as $argument) {
+    if (str_starts_with($argument, '--path=')) {
+        $path = substr($argument, strlen('--path='));
+    }
+}
+
+/**
+ * @return array{decision: 'publish'|'skip'|'refuse', namespace: ?string, reason: string}
+ */
+function evolayerOntologyPublishDecision(string $path): array
+{
+    if (! file_exists($path)) {
+        return ['decision' => 'publish', 'namespace' => null, 'reason' => 'no host ontology.yaml yet'];
+    }
+
+    if (! is_file($path) || ! is_readable($path)) {
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => 'ontology.yaml is not a readable file'];
+    }
+
+    try {
+        $parsed = Yaml::parseFile($path);
+    } catch (ParseException $exception) {
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => 'ontology.yaml is not valid YAML: '.$exception->getMessage()];
+    }
+
+    $namespace = is_array($parsed) && isset($parsed['namespace']) && is_string($parsed['namespace'])
+        ? trim($parsed['namespace'])
+        : null;
+
+    if ($namespace === null || $namespace === '') {
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => 'ontology.yaml declares no namespace'];
+    }
+
+    if ($namespace === BASE_NAMESPACE) {
+        return ['decision' => 'publish', 'namespace' => $namespace, 'reason' => 'ontology.yaml declares '.BASE_NAMESPACE];
+    }
+
+    return ['decision' => 'skip', 'namespace' => $namespace, 'reason' => 'ontology.yaml declares the application namespace ['.$namespace.']'];
+}
+
+$result = evolayerOntologyPublishDecision($path);
+
+if ($checkOnly) {
+    fwrite(STDOUT, $result['decision'].': '.$result['reason'].PHP_EOL);
+
+    exit($result['decision'] === 'refuse' ? 1 : 0);
+}
+
+switch ($result['decision']) {
+    case 'skip':
+        fwrite(STDOUT, 'Skipped the Base ontology publish: ontology.yaml declares namespace ['.$result['namespace'].'], not '.BASE_NAMESPACE.'. Your app ontology was left unchanged.'.PHP_EOL);
+
+        exit(0);
+
+    case 'refuse':
+        fwrite(STDERR, 'Refused the Base ontology publish: '.$result['reason'].'. Nothing was overwritten; fix ontology.yaml or remove it, then run resync again.'.PHP_EOL);
+
+        exit(1);
+
+    default:
+        $command = escapeshellarg(PHP_BINARY).' '.escapeshellarg($root.'/artisan').' vendor:publish --tag=evolayer-base-ontology --force';
+        passthru($command, $status);
+
+        exit($status);
+}
