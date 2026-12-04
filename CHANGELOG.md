@@ -6,6 +6,8 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-04
+
 ### Fixed
 
 - `composer evolayer:resync` no longer replaces an application's own
@@ -681,7 +683,8 @@ Base layer pre-wired. Part of the EvoDevOps starter-kit family.
   Forge `vcs` repository at `dev-main` while `composer.lock` stayed uncommitted.
   The public line now resolves `^0.1` from Packagist. See `RELEASE.md`.
 
-[Unreleased]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.0-rc.2...v0.2.0
