@@ -6,6 +6,17 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `composer evolayer:resync` no longer replaces an application's own
+  ontology. It used to force-publish Base's `ontology.yaml` stub over the host
+  file whatever it held. The publish now runs through
+  `scripts/evolayer-publish-ontology.php`, which refreshes the file only when
+  it is absent or declares `namespace: evolayer.base`, skips it with a message
+  when it declares any other namespace, and stops resync without writing when
+  the file has no readable namespace. A host file that declares
+  `evolayer.base` is still refreshed from the package, as before.
+
 ## [0.2.2] - 2026-12-04
 
 ### Added

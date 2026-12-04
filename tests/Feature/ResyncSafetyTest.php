@@ -45,3 +45,79 @@ test('managed landing pages render from brand config, not a full-file override',
             ->not->toContain('_STARTER_OWNED_PAGE_');  // no bespoke override sentinel
     }
 });
+
+/*
+| The host ontology slot (ontology.yaml) holds either a published copy of Base's
+| `evolayer.base` ontology or the application's own namespace. Resync refreshes
+| the former and must never replace the latter with the Base stub.
+*/
+
+/**
+ * @return array{exit: int, output: string}
+ */
+function runOntologyGuard(string $path, bool $checkOnly = true): array
+{
+    $command = array_filter([
+        PHP_BINARY,
+        base_path('scripts/evolayer-publish-ontology.php'),
+        $checkOnly ? '--check' : null,
+        '--path='.$path,
+    ]);
+
+    $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    $output = stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+
+    return ['exit' => proc_close($process), 'output' => $output];
+}
+
+function ontologyFixture(string $contents): string
+{
+    $path = (string) tempnam(sys_get_temp_dir(), 'evolayer-ontology-');
+    file_put_contents($path, $contents);
+
+    return $path;
+}
+
+test('the evolayer:resync script publishes the Base ontology only through the guard', function () {
+    expect(resyncScript())
+        ->not->toContain('--tag=evolayer-base-ontology')
+        ->toContain('@php scripts/evolayer-publish-ontology.php');
+});
+
+test('the ontology guard leaves an application namespace untouched', function () {
+    $contents = "version: 1\nnamespace: evolayer.workshop\nname: Workshop\n";
+    $path = ontologyFixture($contents);
+
+    expect(runOntologyGuard($path))->toMatchArray(['exit' => 0])
+        ->and(runOntologyGuard($path)['output'])->toStartWith('skip:');
+
+    $run = runOntologyGuard($path, checkOnly: false);
+
+    expect($run['exit'])->toBe(0)
+        ->and($run['output'])->toContain('Skipped the Base ontology publish')
+        ->and(file_get_contents($path))->toBe($contents);
+});
+
+test('the ontology guard publishes over an evolayer.base copy or an absent file', function () {
+    $base = ontologyFixture("version: 1\nnamespace: evolayer.base\nname: EvoLayer Base\n");
+    $absent = sys_get_temp_dir().'/evolayer-ontology-absent-'.bin2hex(random_bytes(4)).'.yaml';
+
+    expect(runOntologyGuard($base))->toMatchArray(['exit' => 0])
+        ->and(runOntologyGuard($base)['output'])->toStartWith('publish:')
+        ->and(runOntologyGuard($absent)['output'])->toStartWith('publish:');
+});
+
+test('the ontology guard refuses a file it cannot read a namespace from', function (string $contents) {
+    $path = ontologyFixture($contents);
+
+    $run = runOntologyGuard($path, checkOnly: false);
+
+    expect($run['exit'])->toBe(1)
+        ->and($run['output'])->toContain('Refused the Base ontology publish')
+        ->and(file_get_contents($path))->toBe($contents);
+})->with([
+    'invalid YAML' => ["namespace: [unclosed\n"],
+    'no namespace' => ["version: 1\nname: Something\n"],
+]);
