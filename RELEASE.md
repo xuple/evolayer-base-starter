@@ -4,7 +4,7 @@ The starter (`xuple/evolayer-base-starter`) ships alongside the package
 (`xuple/evolayer-base`). The authoritative release flow lives in the **package's
 `RELEASE.md`**; this is the starter-specific summary. Base and the starter are
 free/public MIT projects on GitHub and Packagist. The current public release is
-`xuple/evolayer-base-starter v0.2.2`, consuming the exact-pinned
+`xuple/evolayer-base-starter v0.2.3`, consuming the exact-pinned
 `xuple/evolayer-base v0.2.0`. GitHub is the public publication source.
 
 Web IA is part of the release posture: `evodevops.com` teaches and markets the
@@ -14,13 +14,14 @@ marketing routes expose that same page at `/about`.
 
 ## Current public release
 
-Current starter release: **v0.2.2**. It exact-pins
-**xuple/evolayer-base v0.2.0**, as `v0.2.0` and `v0.2.1` did. `v0.2.1` corrected
+Current starter release: **v0.2.3**. It exact-pins
+**xuple/evolayer-base v0.2.0**, as `v0.2.0` to `v0.2.2` did. `v0.2.1` corrected
 the tracked resync manifest; `v0.2.2` carries the security lock refreshes, the
 PHP 8.5 / Node 24 CI matrix, the SSR listener binding, configurable trusted
 proxies, the Boost 2.10 guidance, the `cross-spawn` advisory fix and the
-corrected starter agent guides listed in `CHANGELOG.md`. Future fixes use new releases; do not move
-published tags.
+corrected starter agent guides; `v0.2.3` stops `composer evolayer:resync`
+replacing an application's own ontology. See `CHANGELOG.md`. Future fixes use
+new releases; do not move published tags.
 
 ## Prerelease history (0.2.0 train)
 
@@ -433,7 +434,7 @@ migrate/seed, generate Wayfinder and ontology, and then pass `npm install`,
 ## Distribution
 
 `xuple/evolayer-base` and `xuple/evolayer-base-starter` are **public on GitHub
-and published on Packagist**. The published Starter `v0.2.2` consumes Base
+and published on Packagist**. The published Starter `v0.2.3` consumes Base
 `v0.2.0`, exact-pinned while `0.x`, from Packagist. **GitHub is the public
 publication source**. See the package `RELEASE.md` for the package-first release
 flow.
