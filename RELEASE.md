@@ -261,6 +261,24 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
    for ThreadStudio runtime selection. **NVIDIA / OpenCode / OpenRouter** remain
    router-backed diagnostic-eligible probe candidates, not runtime-approved
    ThreadStudio providers.
+   **`v0.2.2` release candidate status — Live AI: OpenAI PASSED; Gemini
+   non-streaming smoke WAIVED by the owner.**
+
+   | Check | Gemini (`gemini-flash-latest`) | OpenAI (`gpt-4o-mini`) |
+   | --- | --- | --- |
+   | `evolayer:ai:smoke-test` | blocked by the provider (below); waived | passed |
+   | `evolayer:ai:stream-check` | passed, about 22:20 UTC 2026-12-03 (8 `TextDelta` events, all six fields) | passed (241 `TextDelta` events, all six fields) |
+
+   Run on 2026-12-03 against runtime commit
+   `9a20d12b629d48b609b392229754d4174794537c` on a LAN host, PHP 8.5.13. From
+   about 22:24 UTC every Gemini generation request returned HTTP 503
+   `UNAVAILABLE`: "This model is currently experiencing high demand. Spikes in
+   demand are usually temporary. Please try again later." The same 503 came
+   back on `gemini-2.5-flash` and `gemini-flash-lite-latest` (diagnostic
+   overrides only), and later on the stream check too, while the key's model
+   listing returned 200. The Gemini non-streaming smoke test was therefore not
+   passed. It was waived by the owner, Ed Yeboah, on 2026-12-04. This is a
+   waiver, not a pass.
 5. **Manual runtime smoke** — the following checks exercise browser behaviour
    that HTTP/string tests cannot verify. A human must perform them before
    tagging a release; no agent may claim these passed without actually running
