@@ -200,12 +200,28 @@ test('the ontology guard refuses to publish where it cannot write', function () 
 
     try {
         expect(runOntologyGuard($dir.'/read-only.yaml'))->toMatchArray(['exit' => 1])
-            ->and(runOntologyGuard($dir.'/read-only.yaml')['output'])->toContain('ontology.yaml is not writable')
+            ->and(runOntologyGuard($dir.'/read-only.yaml')['output'])->toContain($dir.'/read-only.yaml is not writable')
             ->and(runOntologyGuard($dir.'/locked/ontology.yaml'))->toMatchArray(['exit' => 1])
-            ->and(runOntologyGuard($dir.'/locked/ontology.yaml')['output'])->toContain('folder for ontology.yaml is not writable');
+            ->and(runOntologyGuard($dir.'/locked/ontology.yaml')['output'])->toContain('folder for '.$dir.'/locked/ontology.yaml is not writable');
     } finally {
         chmod($dir.'/locked', 0755);
     }
+});
+
+test('a --check of another file names that file and never tells you to remove the app ontology', function () {
+    $appContents = "version: 1\nnamespace: evolayer.workshop\nname: Workshop\n";
+    $root = sys_get_temp_dir().'/evolayer-guard-candidate-'.bin2hex(random_bytes(4));
+    mkdir($root);
+    file_put_contents($root.'/ontology.yaml', $appContents);
+    file_put_contents($root.'/candidate.yaml', "namespace: [unclosed\n");
+
+    $run = runOntologyGuard($root.'/candidate.yaml');
+
+    expect($run['exit'])->toBe(1)
+        ->and($run['output'])->toContain($root.'/candidate.yaml is not valid YAML')
+        ->and($run['output'])->toContain('this app\'s own ontology.yaml was not looked at')
+        ->and($run['output'])->not->toContain('remove it')
+        ->and(file_get_contents($root.'/ontology.yaml'))->toBe($appContents);
 });
 
 test('the ontology guard refuses a file it cannot read a namespace from', function (string $contents) {

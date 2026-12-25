@@ -48,14 +48,17 @@ foreach (array_slice($argv, 1) as $argument) {
         $path = substr($argument, strlen('--path='));
         $pathGiven = true;
     } else {
-        fwrite(STDERR, 'Refused the Base ontology publish: unknown argument ['.$argument.']. Use --check, optionally with --path=<file>. Nothing was written.'.PHP_EOL);
+        fwrite(STDERR, 'Refused the Base ontology publish: unknown argument ['.$argument.']. Use --check, optionally with --path=<file>. This step wrote nothing.'.PHP_EOL);
 
         exit(1);
     }
 }
 
+// The file the messages name: what was actually inspected.
+$label = $pathGiven ? $path : 'ontology.yaml';
+
 if ($pathGiven && ! $checkOnly) {
-    fwrite(STDERR, 'Refused the Base ontology publish: --path works only with --check. A publish always writes this app\'s ontology.yaml, so it is decided from that file. Nothing was written.'.PHP_EOL);
+    fwrite(STDERR, 'Refused the Base ontology publish: --path works only with --check. A publish always writes this app\'s ontology.yaml, so it is decided from that file. This step wrote nothing.'.PHP_EOL);
 
     exit(1);
 }
@@ -68,22 +71,22 @@ if ($pathGiven && ! $checkOnly) {
  *
  * @return array{decision: 'publish'|'skip'|'refuse', namespace: ?string, reason: string}
  */
-function evolayerOntologyPublishDecision(string $path): array
+function evolayerOntologyPublishDecision(string $path, string $label = 'ontology.yaml'): array
 {
-    $result = evolayerOntologyNamespaceDecision($path);
+    $result = evolayerOntologyNamespaceDecision($path, $label);
 
     if ($result['decision'] !== 'publish') {
         return $result;
     }
 
     if (is_link($path)) {
-        return ['decision' => 'refuse', 'namespace' => $result['namespace'], 'reason' => 'ontology.yaml is a symbolic link, and resync will not publish through it'];
+        return ['decision' => 'refuse', 'namespace' => $result['namespace'], 'reason' => $label.' is a symbolic link, and resync will not publish through it'];
     }
 
     if (file_exists($path) ? ! is_writable($path) : ! is_writable(dirname($path))) {
         return ['decision' => 'refuse', 'namespace' => $result['namespace'], 'reason' => file_exists($path)
-            ? 'ontology.yaml is not writable'
-            : 'the folder for ontology.yaml is not writable'];
+            ? $label.' is not writable'
+            : 'the folder for '.$label.' is not writable'];
     }
 
     return $result;
@@ -92,24 +95,24 @@ function evolayerOntologyPublishDecision(string $path): array
 /**
  * @return array{decision: 'publish'|'skip'|'refuse', namespace: ?string, reason: string}
  */
-function evolayerOntologyNamespaceDecision(string $path): array
+function evolayerOntologyNamespaceDecision(string $path, string $label = 'ontology.yaml'): array
 {
     if (! file_exists($path) && ! is_link($path)) {
-        return ['decision' => 'publish', 'namespace' => null, 'reason' => 'no host ontology.yaml yet'];
+        return ['decision' => 'publish', 'namespace' => null, 'reason' => 'no '.$label.' yet'];
     }
 
     if (is_link($path) && ! file_exists($path)) {
-        return ['decision' => 'refuse', 'namespace' => null, 'reason' => 'ontology.yaml is a symbolic link to a file that does not exist'];
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => $label.' is a symbolic link to a file that does not exist'];
     }
 
     if (! is_file($path) || ! is_readable($path)) {
-        return ['decision' => 'refuse', 'namespace' => null, 'reason' => 'ontology.yaml is not a readable file'];
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => $label.' is not a readable file'];
     }
 
     try {
         $parsed = Yaml::parseFile($path);
     } catch (ParseException $exception) {
-        return ['decision' => 'refuse', 'namespace' => null, 'reason' => 'ontology.yaml is not valid YAML: '.$exception->getMessage()];
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => $label.' is not valid YAML: '.$exception->getMessage()];
     }
 
     $namespace = is_array($parsed) && isset($parsed['namespace']) && is_string($parsed['namespace'])
@@ -117,23 +120,25 @@ function evolayerOntologyNamespaceDecision(string $path): array
         : null;
 
     if ($namespace === null || $namespace === '') {
-        return ['decision' => 'refuse', 'namespace' => null, 'reason' => 'ontology.yaml declares no namespace'];
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => $label.' declares no namespace'];
     }
 
     if ($namespace === BASE_NAMESPACE) {
-        return ['decision' => 'publish', 'namespace' => $namespace, 'reason' => 'ontology.yaml declares '.BASE_NAMESPACE];
+        return ['decision' => 'publish', 'namespace' => $namespace, 'reason' => $label.' declares '.BASE_NAMESPACE];
     }
 
-    return ['decision' => 'skip', 'namespace' => $namespace, 'reason' => 'ontology.yaml declares the application namespace ['.$namespace.']'];
+    return ['decision' => 'skip', 'namespace' => $namespace, 'reason' => $label.' declares the application namespace ['.$namespace.']'];
 }
 
-$result = evolayerOntologyPublishDecision($path);
+$result = evolayerOntologyPublishDecision($path, $label);
 
 if ($checkOnly) {
     fwrite(STDOUT, $result['decision'].': '.$result['reason'].PHP_EOL);
 
     if ($result['decision'] === 'refuse') {
-        fwrite(STDERR, 'Refused the Base ontology publish: '.rtrim($result['reason'], '.').'. Nothing was written; fix ontology.yaml or remove it, then run resync again.'.PHP_EOL);
+        fwrite(STDERR, 'Refused the Base ontology publish: '.rtrim($result['reason'], '.').'. This step wrote nothing'.($pathGiven
+            ? '. Only '.$label.' was checked; this app\'s own ontology.yaml was not looked at.'
+            : '; fix ontology.yaml or remove it, then run resync again.').PHP_EOL);
 
         exit(1);
     }
@@ -148,7 +153,7 @@ switch ($result['decision']) {
         exit(0);
 
     case 'refuse':
-        fwrite(STDERR, 'Refused the Base ontology publish: '.rtrim($result['reason'], '.').'. Nothing was written; fix ontology.yaml or remove it, then run resync again.'.PHP_EOL);
+        fwrite(STDERR, 'Refused the Base ontology publish: '.rtrim($result['reason'], '.').'. This step wrote nothing; fix ontology.yaml or remove it, then run resync again.'.PHP_EOL);
 
         exit(1);
 
