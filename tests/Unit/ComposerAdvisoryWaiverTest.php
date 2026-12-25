@@ -2,7 +2,7 @@
 
 /*
  * Composer advisory waivers live in composer.json under
- * config.policy.advisories.ignore-id, keyed by advisory ID, with a reason.
+ * config.audit.ignore, keyed by advisory ID, with a reason.
  * Each reason must name an expiry ("expires YYYY-MM-DD"). This test fails once
  * a waiver's date has passed, so a waiver can't outlive its review.
  */
@@ -15,7 +15,7 @@ function composerAdvisoryWaivers(): array
         flags: JSON_THROW_ON_ERROR,
     );
 
-    return $composer['config']['policy']['advisories']['ignore-id'] ?? [];
+    return $composer['config']['audit']['ignore'] ?? [];
 }
 
 test('every composer advisory waiver names an expiry date', function () {

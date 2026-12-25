@@ -25,7 +25,7 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   no size limit on remote attachment downloads). `xuple/evolayer-base` `0.2.0`
   requires `laravel/ai` `^0.8.1`, and the fix is in `0.11.3` and `1.2.4`, where
   the structured-streaming patch no longer applies. The waiver is in
-  `composer.json` under `config.policy.advisories.ignore-id`, with its reason
+  `composer.json` under `config.audit.ignore`, with its reason
   and an expiry of 2027-01-31; Composer 2.10 otherwise refuses any
   `composer update` while the locked version is flagged. It goes when Base
   lifts the cap.
