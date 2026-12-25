@@ -88,6 +88,8 @@ function runOntologyGuardInTempApp(string $contents, array $arguments = []): arr
     symlink(base_path('vendor'), $root.'/vendor');
     file_put_contents($root.'/ontology.yaml', $contents);
 
+    $arguments = array_map(fn (string $argument): string => str_replace('__ROOT__', $root, $argument), $arguments);
+
     $process = proc_open(
         [PHP_BINARY, $root.'/scripts/evolayer-publish-ontology.php', ...$arguments],
         [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
@@ -223,6 +225,22 @@ test('a --check of another file names that file and never tells you to remove th
         ->and($run['output'])->not->toContain('remove it')
         ->and(file_get_contents($root.'/ontology.yaml'))->toBe($appContents);
 });
+
+test('a --check that names the app ontology by path gives the ordinary advice', function (string $pathArgument) {
+    $broken = "namespace: [unclosed\n";
+
+    $run = runOntologyGuardInTempApp($broken, ['--check', $pathArgument]);
+
+    expect($run['exit'])->toBe(1)
+        ->and($run['output'])->toContain('ontology.yaml is not valid YAML')
+        ->and($run['output'])->toContain('fix ontology.yaml or remove it')
+        ->and($run['output'])->not->toContain('was not looked at')
+        ->and($run['ontology'])->toBe($broken);
+})->with([
+    'plain name' => ['--path=ontology.yaml'],
+    'dot slash' => ['--path=./ontology.yaml'],
+    'full path' => ['--path=__ROOT__/ontology.yaml'],
+]);
 
 test('the ontology guard refuses a file it cannot read a namespace from', function (string $contents) {
     $path = ontologyFixture($contents);

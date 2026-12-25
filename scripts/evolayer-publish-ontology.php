@@ -54,8 +54,23 @@ foreach (array_slice($argv, 1) as $argument) {
     }
 }
 
-// The file the messages name: what was actually inspected.
-$label = $pathGiven ? $path : 'ontology.yaml';
+/**
+ * The same location, compared by resolved folder plus file name, so it also
+ * works for a file that doesn't exist yet.
+ */
+function evolayerOntologySameLocation(string $a, string $b): bool
+{
+    $folderA = realpath(dirname($a));
+    $folderB = realpath(dirname($b));
+
+    return $folderA !== false && $folderA === $folderB && basename($a) === basename($b);
+}
+
+// Whether the file inspected is this app's own ontology.yaml (also when it was
+// named through --path, e.g. --path=./ontology.yaml), and the name the
+// messages give it.
+$isAppOntology = ! $pathGiven || evolayerOntologySameLocation($path, $root.'/ontology.yaml');
+$label = $isAppOntology ? 'ontology.yaml' : $path;
 
 if ($pathGiven && ! $checkOnly) {
     fwrite(STDERR, 'Refused the Base ontology publish: --path works only with --check. A publish always writes this app\'s ontology.yaml, so it is decided from that file. This step wrote nothing.'.PHP_EOL);
@@ -136,9 +151,9 @@ if ($checkOnly) {
     fwrite(STDOUT, $result['decision'].': '.$result['reason'].PHP_EOL);
 
     if ($result['decision'] === 'refuse') {
-        fwrite(STDERR, 'Refused the Base ontology publish: '.rtrim($result['reason'], '.').'. This step wrote nothing'.($pathGiven
-            ? '. Only '.$label.' was checked; this app\'s own ontology.yaml was not looked at.'
-            : '; fix ontology.yaml or remove it, then run resync again.').PHP_EOL);
+        fwrite(STDERR, 'Refused the Base ontology publish: '.rtrim($result['reason'], '.').'. This step wrote nothing'.($isAppOntology
+            ? '; fix ontology.yaml or remove it, then run resync again.'
+            : '. Only '.$label.' was checked; this app\'s own ontology.yaml was not looked at.').PHP_EOL);
 
         exit(1);
     }
