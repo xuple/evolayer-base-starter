@@ -264,6 +264,17 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
    for ThreadStudio runtime selection. **NVIDIA / OpenCode / OpenRouter** remain
    router-backed diagnostic-eligible probe candidates, not runtime-approved
    ThreadStudio providers.
+   **`v0.2.3` release candidate status — Live AI: PASSED (OpenAI and Gemini).**
+
+   | Check | Gemini (`gemini-flash-latest`) | OpenAI (`gpt-4o-mini`) |
+   | --- | --- | --- |
+   | `evolayer:ai:smoke-test` | passed | passed |
+   | `evolayer:ai:stream-check` | passed (8 `TextDelta` events, all six fields) | passed (230 `TextDelta` events, all six fields) |
+
+   Run 03:13–03:14 UTC on 2026-12-25 against commit
+   `c27f299fe0e2d151900844decf3ddc210a7d820d` on a LAN host, PHP 8.5.13, with
+   the patched `laravel/ai` 0.8.1 and the refreshed lock.
+
    **`v0.2.2` release candidate status — Live AI: OpenAI PASSED; Gemini
    non-streaming smoke WAIVED by the owner.**
 
