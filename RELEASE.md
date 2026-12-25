@@ -4,7 +4,7 @@ The starter (`xuple/evolayer-base-starter`) ships alongside the package
 (`xuple/evolayer-base`). The authoritative release flow lives in the **package's
 `RELEASE.md`**; this is the starter-specific summary. Base and the starter are
 free/public MIT projects on GitHub and Packagist. The current public release is
-`xuple/evolayer-base-starter v0.2.2`, consuming the exact-pinned
+`xuple/evolayer-base-starter v0.2.3`, consuming the exact-pinned
 `xuple/evolayer-base v0.2.0`. GitHub is the public publication source.
 
 Web IA is part of the release posture: `evodevops.com` teaches and markets the
@@ -14,13 +14,16 @@ marketing routes expose that same page at `/about`.
 
 ## Current public release
 
-Current starter release: **v0.2.2**. It exact-pins
-**xuple/evolayer-base v0.2.0**, as `v0.2.0` and `v0.2.1` did. `v0.2.1` corrected
+Current starter release: **v0.2.3**. It exact-pins
+**xuple/evolayer-base v0.2.0**, as `v0.2.0` to `v0.2.2` did. `v0.2.1` corrected
 the tracked resync manifest; `v0.2.2` carries the security lock refreshes, the
 PHP 8.5 / Node 24 CI matrix, the SSR listener binding, configurable trusted
 proxies, the Boost 2.10 guidance, the `cross-spawn` advisory fix and the
-corrected starter agent guides listed in `CHANGELOG.md`. Future fixes use new releases; do not move
-published tags.
+corrected starter agent guides; `v0.2.3` refreshes the locks to clear 68 of
+69 Composer advisories and all three npm ones (the `laravel/ai` one is waived with
+an expiry until Base lifts its `^0.8.1` cap) and stops `composer
+evolayer:resync` replacing an application's own ontology. See `CHANGELOG.md`. Future fixes use
+new releases; do not move published tags.
 
 ## Prerelease history (0.2.0 train)
 
@@ -261,6 +264,17 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
    for ThreadStudio runtime selection. **NVIDIA / OpenCode / OpenRouter** remain
    router-backed diagnostic-eligible probe candidates, not runtime-approved
    ThreadStudio providers.
+   **`v0.2.3` release candidate status — Live AI: PASSED (OpenAI and Gemini).**
+
+   | Check | Gemini (`gemini-flash-latest`) | OpenAI (`gpt-4o-mini`) |
+   | --- | --- | --- |
+   | `evolayer:ai:smoke-test` | passed | passed |
+   | `evolayer:ai:stream-check` | passed (8 `TextDelta` events, all six fields) | passed (230 `TextDelta` events, all six fields) |
+
+   Run 03:13–03:14 UTC on 2026-12-25 against commit
+   `c27f299fe0e2d151900844decf3ddc210a7d820d` on a test host, PHP 8.5.13, with
+   the patched `laravel/ai` 0.8.1 and the refreshed lock.
+
    **`v0.2.2` release candidate status — Live AI: OpenAI PASSED; Gemini
    non-streaming smoke WAIVED by the owner.**
 
@@ -270,14 +284,14 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
    | `evolayer:ai:stream-check` | passed, about 22:20 UTC 2026-12-03 (8 `TextDelta` events, all six fields) | passed (241 `TextDelta` events, all six fields) |
 
    Run on 2026-12-03 against runtime commit
-   `9a20d12b629d48b609b392229754d4174794537c` on a LAN host, PHP 8.5.13. From
+   `9a20d12b629d48b609b392229754d4174794537c` on a test host, PHP 8.5.13. From
    about 22:24 UTC every Gemini generation request returned HTTP 503
    `UNAVAILABLE`: "This model is currently experiencing high demand. Spikes in
    demand are usually temporary. Please try again later." The same 503 came
    back on `gemini-2.5-flash` and `gemini-flash-lite-latest` (diagnostic
    overrides only), and later on the stream check too, while the key's model
    listing returned 200. The Gemini non-streaming smoke test was therefore not
-   passed. It was waived by the owner, Ed Yeboah, on 2026-12-04. This is a
+   passed. It was waived by the owner on 2026-12-04. This is a
    waiver, not a pass.
 5. **Manual runtime smoke** — the following checks exercise browser behaviour
    that HTTP/string tests cannot verify. A human must perform them before
@@ -294,14 +308,35 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
     - Logout redirects back to the public landing page.
     - `/dashboard` loads (retained scaffold route, not the primary post-auth destination).
 
+    **`v0.2.3` release candidate status — Human browser smoke: NOT PERFORMED.**
+    Nobody looked at the pages by eye for this release. The owner decided on
+    2026-12-25 to publish without a human look.
+
+    In its place, an agent walked the checklist in headless browsers
+    (Playwright 1.65.2: Chromium 158.0.8127.18, Firefox 159.0 and WebKit 27.2)
+    against commit `2851b4058eee0633e27ab924563f84661edf607f`, served by
+    `php artisan serve` with production-built assets. In each engine: the
+    public `/` explainer; signing in, which landed on `/home` with the command
+    bar; the palette opening, fully drawn, from a click on the command bar and
+    from `Ctrl`+`K`; the Settings Profile, Security and Appearance pages; and
+    signing out to `/`. At a 390×844 touch viewport, in Chromium and WebKit, the
+    first three of those passed. No console or page errors were recorded. No
+    application code, asset or lock changed between that commit and
+    `2682062`.
+
+    A passkey registered with Chromium's virtual authenticator on the
+    `v0.2.1` and `v0.2.2` locks signed in after the same project moved to this
+    release's locks. Real devices, other kinds of key and layout by eye were
+    not covered.
+
     **`v0.2.0-rc.2` status — Human browser smoke: PASSED.**
 
     | Field | Value |
     | --- | --- |
-    | Tester | Edward Yeboah |
+    | Tester | The owner |
     | Date | 2026-07-28 |
     | Browser | Chrome 150.0.7871.182 (64-bit) on Windows 11 x64; spot-checked in Brave |
-    | Runtime host | Ubuntu 24.04.2 LTS x64 headless, kernel `6.8.0-136-generic` |
+    | Runtime host | Ubuntu 24.04 LTS, headless |
     | Runtime commit | `9d03af75f9cfbf26f22f9503e3826ba4a83387f3` |
     | Runtime tree | `6eb5f49af1bca1c671fc6d38efda1aa1864eb828` |
 
@@ -312,7 +347,7 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
 
     Environment caveats are recorded with the attestation: the smoke ran against
     built assets served by `php artisan serve` rather than a Vite dev server,
-    under `EVOLAYER_BASE_PROFILE=demo`, over a plain-HTTP LAN origin, and with an
+    under `EVOLAYER_BASE_PROFILE=demo`, over a plain-HTTP origin, and with an
     unrelated Inertia SSR renderer reachable on the configured SSR port. That
     renderer was disclosed and assessed immaterial on recorded evidence: it
     differs from the tested runtime only in the three command-palette source
@@ -325,7 +360,7 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
 
     | Field | Value |
     | --- | --- |
-    | Tester | Ed Yeboah |
+    | Tester | The owner |
     | Date | 2026-07-30 |
     | Operating system | Windows 11 Pro x64 |
     | Primary browser | Google Chrome 151.0.7922.72 (Official Build) (64-bit) |
@@ -367,7 +402,7 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
     components have no live route and were not manually exercised. The header
     NavigationMenu exists only in an inactive layout and was not manually
     exercised. The exact-checkout SSR bundle and production-built assets were
-    used, while PHP was served temporarily through Artisan over LAN HTTP rather
+    used, while PHP was served temporarily through Artisan over plain HTTP rather
     than Nginx/PHP-FPM. Social-preview verification remains outstanding.
 
     This 2026-07-30 attestation applies to the exact dependency-upgraded commit
@@ -378,10 +413,10 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
 
     | Field | Value |
     | --- | --- |
-    | Tester | Ed Yeboah |
+    | Tester | The owner |
     | Date | 2026-12-03 |
     | Desktop | Google Chrome on Windows 11 (version not recorded) |
-    | Mobile | Google Chrome on a Motorola moto g06 (version not recorded) |
+    | Phone | Google Chrome on Android (version not recorded) |
     | Runtime commit | `9a20d12b629d48b609b392229754d4174794537c` |
     | Commit tree | `30119e1b2c579404942932d4b37038c4474ccd7e` |
     | Runtime tree | `9b289c76e6d56d4a03e6735c413861b7c581574c` (after the demo-profile finalizer) |
@@ -397,7 +432,7 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
     Environment: a clean checkout of the runtime commit, finalized with
     `EVOLAYER_BASE_INSTALL_PROFILE=demo` as CI does, production-built client
     and SSR assets with no Vite dev server, the commit's own Inertia SSR server,
-    and PHP served by `php artisan serve` over plain-HTTP LAN rather than
+    and PHP served by `php artisan serve` over plain HTTP rather than
     Nginx/PHP-FPM. Social-preview verification (item 6) remains outstanding.
 
     This 2026-12-03 attestation applies to the runtime commit and trees recorded
@@ -433,14 +468,15 @@ migrate/seed, generate Wayfinder and ontology, and then pass `npm install`,
 ## Distribution
 
 `xuple/evolayer-base` and `xuple/evolayer-base-starter` are **public on GitHub
-and published on Packagist**. The published Starter `v0.2.2` consumes Base
+and published on Packagist**. The published Starter `v0.2.3` consumes Base
 `v0.2.0`, exact-pinned while `0.x`, from Packagist. **GitHub is the public
 publication source**. See the package `RELEASE.md` for the package-first release
 flow.
 
 ## CI access note
 
-Public CI runs on push, pull request, and `workflow_dispatch`. It no longer
+Public CI runs on push, pull request, `workflow_dispatch`, and weekly (the
+tests workflow, Monday 06:00 UTC, in this repository only). It no longer
 needs a repository-access secret: `composer install` resolves the base package
 from Packagist, then the workflows run validation, audits, generated frontend
 contract preparation, build, strict doctor, tests, lint, and format checks.
@@ -455,6 +491,5 @@ the default OG image now ship in-repo.) The ThreadStudio provider roster is sett
 Anthropic diagnostic-eligible but blocked for ThreadStudio runtime / pending
 re-verification; routers are router-backed diagnostic-eligible probe
 candidates); what remains open there is Anthropic's structured-streaming
-investigation. Remotes: `origin` is the internal Forge mirror; `github`
-(`git@github.com:xuple/evolayer-base-starter.git`) is the public publication
-source.
+investigation. The public publication source is
+`git@github.com:xuple/evolayer-base-starter.git`.

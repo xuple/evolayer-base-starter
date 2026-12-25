@@ -6,15 +6,82 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-25
+
+### Security
+
+- Updated the locked PHP dependencies within their existing constraints to
+  clear 68 of the 69 Composer advisories reported against the previous lock
+  (reported 2026-10-20 to 2026-12-23). Among them: Laravel Framework `13.44.1` →
+  `13.49.0`, Fortify `1.44.0` → `1.45.0`, `symfony/http-foundation`,
+  `http-kernel`, `mime`, `mailer`, `routing`, `serializer` and `error-handler`
+  `8.1` → `8.2.2`, Guzzle `8.6.0` → `8.8.1`, `spatie/laravel-medialibrary`
+  `11.23.14` → `11.25.3`, `spomky-labs/pki-framework` `1.6.3` → `1.7.0`,
+  `cbor-php` `3.4.2` → `3.5.1`, `web-auth/webauthn-lib` `5.3.17` → `5.3.20`,
+  `league/commonmark` `2.10.8` → `2.11.4`, Carbon `3.15.1` → `3.16.1` and
+  `mtdowling/jmespath.php` `2.9.2` → `2.11.0`, and other updates within range:
+  76 packages changed in all (71 updated, 4 added, 1 removed). The
+  `xuple/evolayer-base` pin stays at exactly `0.2.0`.
+- One advisory is waived, not cleared: `PKSA-q4kk-fdbg-szk2` (low, `laravel/ai`:
+  no size limit on remote attachment downloads). `xuple/evolayer-base` `0.2.0`
+  requires `laravel/ai` `^0.8.1`; the fixed releases are `0.11.3` and later in
+  0.x and `1.2.4` and later in 1.x, where the structured-streaming patch no
+  longer applies. The waiver is in
+  `composer.json` under `config.audit.ignore`, with its reason
+  and an expiry of 2027-01-31; Composer 2.10 otherwise refuses any
+  `composer update` while the locked version is flagged. It goes when Base
+  lifts the cap. New projects are told about it once, while `composer
+  create-project` sets them up, and their README explains
+  `config.audit.ignore`.
+- Updated the npm lock to clear all three advisories `npm audit` reported, all
+  transitive: `es-toolkit` `1.48.1` → `1.54.0` (high) and `semver` `6.3.1` →
+  `6.3.2` (moderate) in production dependencies, and `minimatch` `11.0.9` →
+  `11.0.23` (low, development only). `npm audit` reports no vulnerabilities.
+
+### Added
+
+- `tests/Unit/ComposerAdvisoryWaiverTest.php`: every Composer advisory waiver
+  must name an expiry date (`expires YYYY-MM-DD` in its reason), and the suite
+  fails once that date has passed. It runs in this repository only (it is
+  export-ignored, so new projects don't inherit a test that starts failing on
+  a fixed date), and the tests workflow now also runs weekly here (Monday
+  06:00 UTC; the scheduled run does nothing in a project created from the
+  starter), so a lapsed waiver or a new advisory shows up here.
+
+### Changed
+
+- Laravel Boost `2.10.4` → `2.11.2`, with the agent guidelines and skills
+  regenerated on PHP 8.4.
+- `RELEASE.md` is no longer copied into new projects (export-ignored, like
+  `README.md` and `CHANGELOG.md`). Its release records no longer name people or
+  their machines.
+- The framework-update instructions in this README and in a new project's
+  README now use `composer require xuple/evolayer-base:X.Y.Z
+  --with-all-dependencies`. Base is pinned to one exact version, so the
+  `composer update xuple/evolayer-base` they gave before moved nothing.
+  `--with-all-dependencies` is needed because the starter requires
+  `laravel/framework`, Inertia, Fortify and others directly: when a new Base
+  needs a newer one of those, `--with-dependencies` keeps it locked and
+  Composer stops with an error. The framework-bump workflow's
+  `composer update xuple/evolayer-base` now uses `--with-all-dependencies` for
+  the same reason.
+
 ### Fixed
 
 - `composer evolayer:resync` no longer replaces an application's own
   ontology. It used to force-publish Base's `ontology.yaml` stub over the host
   file whatever it held. The publish now runs through
   `scripts/evolayer-publish-ontology.php`, which refreshes the file only when
-  it is absent or declares `namespace: evolayer.base`, skips it with a message
-  when it declares any other namespace, and stops resync without writing when
-  the file has no readable namespace. A host file that declares
+  it is absent or declares `namespace: evolayer.base`, and skips it with a
+  message when it declares any other namespace. Resync runs the script's
+  `--check` as its first step. It refuses, and resync stops before the
+  frontend, config or ontology is changed, when at that moment `ontology.yaml`
+  can't be read, isn't valid YAML, declares no namespace, or would be published
+  but is a symbolic link (dangling or not), isn't writable, or doesn't exist
+  yet and its folder can't be written to. A failure in a later step, or a file
+  changed while resync runs, can still leave part of the job done. The script's
+  `--path=<file>` option, which inspects another file, works only with
+  `--check`, and any other argument is refused. A host file that declares
   `evolayer.base` is still refreshed from the package, as before.
 
 ## [0.2.2] - 2026-12-04
@@ -681,7 +748,8 @@ Base layer pre-wired. Part of the EvoDevOps starter-kit family.
   Forge `vcs` repository at `dev-main` while `composer.lock` stayed uncommitted.
   The public line now resolves `^0.1` from Packagist. See `RELEASE.md`.
 
-[Unreleased]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/xuple/evolayer-base-starter/compare/v0.2.0-rc.2...v0.2.0
