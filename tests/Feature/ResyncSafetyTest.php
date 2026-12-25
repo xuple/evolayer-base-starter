@@ -210,36 +210,32 @@ test('the ontology guard refuses to publish where it cannot write', function () 
     }
 });
 
-test('a --check of another file names that file and never tells you to remove the app ontology', function () {
-    $appContents = "version: 1\nnamespace: evolayer.workshop\nname: Workshop\n";
-    $root = sys_get_temp_dir().'/evolayer-guard-candidate-'.bin2hex(random_bytes(4));
-    mkdir($root);
-    file_put_contents($root.'/ontology.yaml', $appContents);
-    file_put_contents($root.'/candidate.yaml', "namespace: [unclosed\n");
+test('a --check with --path names the file it read and gives no advice', function () {
+    $candidate = ontologyFixture("namespace: [unclosed\n");
 
-    $run = runOntologyGuard($root.'/candidate.yaml');
+    $run = runOntologyGuard($candidate);
 
     expect($run['exit'])->toBe(1)
-        ->and($run['output'])->toContain($root.'/candidate.yaml is not valid YAML')
-        ->and($run['output'])->toContain('this app\'s own ontology.yaml was not looked at')
+        ->and($run['output'])->toContain($candidate.' is not valid YAML')
+        ->and($run['output'])->toContain('This step wrote nothing.')
         ->and($run['output'])->not->toContain('remove it')
-        ->and(file_get_contents($root.'/ontology.yaml'))->toBe($appContents);
+        ->and($run['output'])->not->toContain('looked at');
 });
 
-test('a --check that names the app ontology by path gives the ordinary advice', function (string $pathArgument) {
+test('a --check with --path gives no advice even when the path is the app ontology', function (string $pathArgument, string $named) {
     $broken = "namespace: [unclosed\n";
 
     $run = runOntologyGuardInTempApp($broken, ['--check', $pathArgument]);
 
     expect($run['exit'])->toBe(1)
-        ->and($run['output'])->toContain('ontology.yaml is not valid YAML')
-        ->and($run['output'])->toContain('fix ontology.yaml or remove it')
-        ->and($run['output'])->not->toContain('was not looked at')
+        ->and($run['output'])->toContain($named.' is not valid YAML')
+        ->and($run['output'])->toContain('This step wrote nothing.')
+        ->and($run['output'])->not->toContain('remove it')
         ->and($run['ontology'])->toBe($broken);
 })->with([
-    'plain name' => ['--path=ontology.yaml'],
-    'dot slash' => ['--path=./ontology.yaml'],
-    'full path' => ['--path=__ROOT__/ontology.yaml'],
+    'plain name' => ['--path=ontology.yaml', 'ontology.yaml'],
+    'dot slash' => ['--path=./ontology.yaml', './ontology.yaml'],
+    'full path' => ['--path=__ROOT__/ontology.yaml', '/ontology.yaml'],
 ]);
 
 test('the ontology guard refuses a file it cannot read a namespace from', function (string $contents) {
