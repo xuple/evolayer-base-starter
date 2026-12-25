@@ -171,6 +171,43 @@ test('the ontology guard publishes over an evolayer.base copy or an absent file'
         ->and(runOntologyGuard($absent)['output'])->toStartWith('publish:');
 });
 
+test('the ontology guard refuses to publish through a symbolic link, dangling or not', function () {
+    $dir = sys_get_temp_dir().'/evolayer-guard-links-'.bin2hex(random_bytes(4));
+    mkdir($dir);
+    file_put_contents($dir.'/base.yaml', "version: 1\nnamespace: evolayer.base\n");
+    file_put_contents($dir.'/app.yaml', "version: 1\nnamespace: evolayer.workshop\n");
+    symlink($dir.'/missing.yaml', $dir.'/dangling.yaml');
+    symlink($dir.'/base.yaml', $dir.'/to-base.yaml');
+    symlink($dir.'/app.yaml', $dir.'/to-app.yaml');
+
+    expect(runOntologyGuard($dir.'/dangling.yaml'))->toMatchArray(['exit' => 1])
+        ->and(runOntologyGuard($dir.'/dangling.yaml')['output'])->toContain('symbolic link to a file that does not exist')
+        ->and(runOntologyGuard($dir.'/to-base.yaml'))->toMatchArray(['exit' => 1])
+        ->and(runOntologyGuard($dir.'/to-base.yaml')['output'])->toContain('will not publish through it')
+        ->and(runOntologyGuard($dir.'/to-app.yaml')['output'])->toStartWith('skip:');
+});
+
+test('the ontology guard refuses to publish where it cannot write', function () {
+    if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+        $this->markTestSkipped('root can write read-only files');
+    }
+
+    $dir = sys_get_temp_dir().'/evolayer-guard-perms-'.bin2hex(random_bytes(4));
+    mkdir($dir.'/locked', recursive: true);
+    file_put_contents($dir.'/read-only.yaml', "version: 1\nnamespace: evolayer.base\n");
+    chmod($dir.'/read-only.yaml', 0444);
+    chmod($dir.'/locked', 0555);
+
+    try {
+        expect(runOntologyGuard($dir.'/read-only.yaml'))->toMatchArray(['exit' => 1])
+            ->and(runOntologyGuard($dir.'/read-only.yaml')['output'])->toContain('ontology.yaml is not writable')
+            ->and(runOntologyGuard($dir.'/locked/ontology.yaml'))->toMatchArray(['exit' => 1])
+            ->and(runOntologyGuard($dir.'/locked/ontology.yaml')['output'])->toContain('folder for ontology.yaml is not writable');
+    } finally {
+        chmod($dir.'/locked', 0755);
+    }
+});
+
 test('the ontology guard refuses a file it cannot read a namespace from', function (string $contents) {
     $path = ontologyFixture($contents);
 

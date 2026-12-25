@@ -23,7 +23,9 @@ declare(strict_types=1);
  * resync before it changes anything.
  *
  * Exit codes: 0 published or skipped; 1 refused (unreadable file, invalid YAML,
- * no string `namespace` key, `--path` without `--check`, or any other argument).
+ * no string `namespace` key, a symbolic link or an unwritable file or folder
+ * where a publish would write, `--path` without `--check`, or any other
+ * argument).
  */
 
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -59,12 +61,45 @@ if ($pathGiven && ! $checkOnly) {
 }
 
 /**
+ * The decision, with a publish turned into a refusal when it couldn't be
+ * carried out safely: a publish must write $path itself, so a symbolic link
+ * (dangling or not) or a file or folder that can't be written is refused here,
+ * before resync changes anything.
+ *
  * @return array{decision: 'publish'|'skip'|'refuse', namespace: ?string, reason: string}
  */
 function evolayerOntologyPublishDecision(string $path): array
 {
-    if (! file_exists($path)) {
+    $result = evolayerOntologyNamespaceDecision($path);
+
+    if ($result['decision'] !== 'publish') {
+        return $result;
+    }
+
+    if (is_link($path)) {
+        return ['decision' => 'refuse', 'namespace' => $result['namespace'], 'reason' => 'ontology.yaml is a symbolic link, and resync will not publish through it'];
+    }
+
+    if (file_exists($path) ? ! is_writable($path) : ! is_writable(dirname($path))) {
+        return ['decision' => 'refuse', 'namespace' => $result['namespace'], 'reason' => file_exists($path)
+            ? 'ontology.yaml is not writable'
+            : 'the folder for ontology.yaml is not writable'];
+    }
+
+    return $result;
+}
+
+/**
+ * @return array{decision: 'publish'|'skip'|'refuse', namespace: ?string, reason: string}
+ */
+function evolayerOntologyNamespaceDecision(string $path): array
+{
+    if (! file_exists($path) && ! is_link($path)) {
         return ['decision' => 'publish', 'namespace' => null, 'reason' => 'no host ontology.yaml yet'];
+    }
+
+    if (is_link($path) && ! file_exists($path)) {
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => 'ontology.yaml is a symbolic link to a file that does not exist'];
     }
 
     if (! is_file($path) || ! is_readable($path)) {
