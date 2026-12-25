@@ -108,7 +108,7 @@ npm run format:check               # Prettier (resources/ only)
 npm run build                      # Vite client + SSR
 ```
 
-All eight gates green on HEAD before push. The public starter CI runs the same suite on push, pull request, `workflow_dispatch`, and weekly in the starter repository (see RELEASE.md).
+All eight gates green on HEAD before push. The public starter CI runs the same suite on push, pull request, and `workflow_dispatch`; the tests workflow alone also runs weekly in the starter repository (see RELEASE.md).
 
 ### Verification categories
 

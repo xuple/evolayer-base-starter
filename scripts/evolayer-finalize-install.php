@@ -202,7 +202,7 @@ This app is pre-wired for AI coding agents (Claude Code, Codex, OpenCode, Cursor
 ## Notes
 
 - Commit `composer.lock` for reproducible installs (team / CI / production).
-- The starter ships its security advisory waivers under `config.audit.ignore` in `composer.json`, each with its reason and an expiry date. Nothing reminds you of those dates: review each by its date, and remove it once its cause is fixed.
+- The starter ships its security advisory waivers under `config.audit.ignore` in `composer.json`, each with its reason and an expiry date. Nothing checks whether those dates have passed: review each by its date, and remove it once its cause is fixed.
 - Optional: claim your own Composer package name with `composer config name {$suggestedPackageName}`.
 MD;
 }
