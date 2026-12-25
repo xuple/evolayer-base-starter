@@ -133,6 +133,13 @@
       "pestphp/pest-plugin": true,
       "php-http/discovery": true,
       "cweagans/composer-patches": true
+    },
+    "policy": {
+      "advisories": {
+        "ignore-id": {
+          "PKSA-q4kk-fdbg-szk2": "laravel/ai 0.8.1 (low: no size limit on remote attachment downloads) is held by the exact xuple/evolayer-base 0.2.0 pin, which requires laravel/ai ^0.8.1. The fix lands with Base 0.3.0. Waiver expires 2027-01-31; tests/Unit/ComposerAdvisoryWaiverTest.php fails after that date."
+        }
+      }
     }
   },
   "minimum-stability": "stable",
