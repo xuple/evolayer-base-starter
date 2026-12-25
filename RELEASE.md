@@ -19,8 +19,10 @@ Current starter release: **v0.2.3**. It exact-pins
 the tracked resync manifest; `v0.2.2` carries the security lock refreshes, the
 PHP 8.5 / Node 24 CI matrix, the SSR listener binding, configurable trusted
 proxies, the Boost 2.10 guidance, the `cross-spawn` advisory fix and the
-corrected starter agent guides; `v0.2.3` stops `composer evolayer:resync`
-replacing an application's own ontology. See `CHANGELOG.md`. Future fixes use
+corrected starter agent guides; `v0.2.3` refreshes the locks to clear 68 of
+69 Composer advisories and both npm ones (the `laravel/ai` one is waived with
+an expiry until Base lifts its `^0.8.1` cap) and stops `composer
+evolayer:resync` replacing an application's own ontology. See `CHANGELOG.md`. Future fixes use
 new releases; do not move published tags.
 
 ## Prerelease history (0.2.0 train)

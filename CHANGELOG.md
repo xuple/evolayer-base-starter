@@ -6,7 +6,43 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.2.3] - 2026-12-04
+## [0.2.3] - 2026-12-25
+
+### Security
+
+- Updated the locked PHP dependencies within their existing constraints to
+  clear 68 of the 69 Composer advisories reported against the previous lock
+  (reported 2026-10-20 to 2026-12-23). Among them: Laravel Framework `13.44.1` →
+  `13.49.0`, Fortify `1.44.0` → `1.45.0`, `symfony/http-foundation`,
+  `http-kernel`, `mime`, `mailer`, `routing`, `serializer` and `error-handler`
+  `8.1` → `8.2.2`, Guzzle `8.6.0` → `8.8.1`, `spatie/laravel-medialibrary`
+  `11.23.14` → `11.25.3`, `spomky-labs/pki-framework` `1.6.3` → `1.7.0`,
+  `cbor-php` `3.4.2` → `3.5.1`, `web-auth/webauthn-lib` `5.3.17` → `5.3.20`,
+  `league/commonmark` `2.10.8` → `2.11.4`, Carbon `3.15.1` → `3.16.1` and
+  `mtdowling/jmespath.php` `2.9.2` → `2.11.0`, with the transitive updates
+  those require. The `xuple/evolayer-base` pin stays at exactly `0.2.0`.
+- One advisory is waived, not cleared: `PKSA-q4kk-fdbg-szk2` (low, `laravel/ai`:
+  no size limit on remote attachment downloads). `xuple/evolayer-base` `0.2.0`
+  requires `laravel/ai` `^0.8.1`, and the fix is in `0.11.3` and `1.2.4`, where
+  the structured-streaming patch no longer applies. The waiver is in
+  `composer.json` under `config.policy.advisories.ignore-id`, with its reason
+  and an expiry of 2027-01-31; Composer 2.10 otherwise refuses any
+  `composer update` while the locked version is flagged. It goes when Base
+  lifts the cap.
+- Updated the npm lock to clear the two production advisories `npm audit`
+  reported: `es-toolkit` `1.48.1` → `1.54.0` (high) and `semver` `6.3.1` →
+  `6.3.2` (moderate), both transitive. `npm audit` reports no vulnerabilities.
+
+### Added
+
+- `tests/Unit/ComposerAdvisoryWaiverTest.php`: every Composer advisory waiver
+  must name an expiry date (`expires YYYY-MM-DD` in its reason), and the suite
+  fails once that date has passed.
+
+### Changed
+
+- Laravel Boost `2.10.4` → `2.11.2`, with the agent guidelines and skills
+  regenerated on PHP 8.4.
 
 ### Fixed
 
