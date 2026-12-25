@@ -127,11 +127,13 @@ If streaming misbehaves, run `php artisan evolayer:doctor` — it verifies the p
 The EvoLayer React stubs are committed so the repo clones and builds without a publish step. To pull a newer `xuple/evolayer-base` release:
 
 ```bash
-composer update xuple/evolayer-base
+composer require xuple/evolayer-base:X.Y.Z --with-dependencies   # the new exact version
 composer evolayer:resync
 ```
 
-`evolayer:resync` is manifest-safe — it updates pristine stubs, keeps host-modified ones, and skips ejected surfaces (`--force` to overwrite local edits, `--dry-run` to preview). It refreshes `ontology.yaml` from Base only while that file declares `namespace: evolayer.base`; an application ontology with its own namespace is left as it is. **Do not edit files under `vendor/xuple/evolayer-base`.** Fix package internals [upstream](https://github.com/xuple/evolayer-base), then `composer update` + `composer evolayer:resync` here.
+Base is pinned to one exact version, so `composer update` on its own won't move it. `composer require` with the new version rewrites the pin and updates the lock in one step, as the starter's own framework-bump workflow does.
+
+`evolayer:resync` is manifest-safe — it updates pristine stubs, keeps host-modified ones, and skips ejected surfaces (`--force` to overwrite local edits, `--dry-run` to preview). It refreshes `ontology.yaml` from Base only while that file declares `namespace: evolayer.base`; an application ontology with its own namespace is left as it is. **Do not edit files under `vendor/xuple/evolayer-base`.** Fix package internals [upstream](https://github.com/xuple/evolayer-base), then move the pin as above and run `composer evolayer:resync` here.
 
 To add Base to an existing app instead, use `php artisan evolayer:install` — you don't need that command in this starter, its work is already pre-applied.
 

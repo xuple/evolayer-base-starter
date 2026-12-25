@@ -170,3 +170,24 @@ test('finalizer auto-run only brands during create-project (footgun guard)', fun
         ->and($seed)->toBeInt()
         ->and($finalize)->toBeLessThan($seed);
 });
+
+test('a generated README moves the exact Base pin with composer require, not composer update', function () {
+    $readme = evolayer_install_generated_readme(sys_get_temp_dir(), 'acme/portal');
+
+    expect($readme)->toContain('composer require xuple/evolayer-base:X.Y.Z --with-dependencies')
+        ->not->toContain('composer update xuple/evolayer-base');
+});
+
+test('create-project names each shipped advisory waiver once, with its review date', function () {
+    $root = sys_get_temp_dir().'/evolayer-waiver-notice-'.bin2hex(random_bytes(4));
+    mkdir($root);
+
+    file_put_contents($root.'/composer.json', json_encode(['config' => ['audit' => ['ignore' => [
+        'PKSA-test-0001' => 'Held by a pin. Waiver expires 2027-01-31; see the test.',
+    ]]]]));
+    expect(evolayer_install_advisory_waiver_lines($root))
+        ->toContain('PKSA-test-0001 — review by 2027-01-31');
+
+    file_put_contents($root.'/composer.json', json_encode(['config' => []]));
+    expect(evolayer_install_advisory_waiver_lines($root))->toBe('');
+});

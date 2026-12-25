@@ -8,4 +8,6 @@
 
 /CHANGELOG.md export-ignore
 /README.md export-ignore
+/RELEASE.md export-ignore
+/tests/Unit/ComposerAdvisoryWaiverTest.php export-ignore
 .github/workflows/browser-tests.yml export-ignore

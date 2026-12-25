@@ -178,9 +178,11 @@ If streaming misbehaves, run `php artisan evolayer:doctor` — it health-checks 
 ## Updating the framework
 
 ```bash
-composer update xuple/evolayer-base
+composer require xuple/evolayer-base:X.Y.Z --with-dependencies   # the new exact version
 composer evolayer:resync
 ```
+
+Base is pinned to one exact version, so `composer update` on its own won't move it. `composer require` with the new version rewrites the pin and updates the lock in one step, as the starter's own framework-bump workflow does.
 
 `evolayer:resync` is manifest-safe — it updates pristine stubs, keeps your edits, and skips ejected surfaces (`--force` to overwrite local edits, `--dry-run` to preview). Fix package internals [upstream](https://github.com/xuple/evolayer-base), then resync here — never by editing `vendor/`.
 
@@ -200,6 +202,7 @@ This app is pre-wired for AI coding agents (Claude Code, Codex, OpenCode, Cursor
 ## Notes
 
 - Commit `composer.lock` for reproducible installs (team / CI / production).
+- Any entry under `config.audit.ignore` in `composer.json` is a security advisory the starter waived, with its reason and an expiry date. Review each by its date, and remove it once its cause is fixed.
 - Optional: claim your own Composer package name with `composer config name {$suggestedPackageName}`.
 MD;
 }
@@ -397,6 +400,7 @@ function evolayer_finalize_install(string $appRoot): void
 
     $version = $frameworkVersion ?? 'unknown';
     $suggestedPackageName = $meta['generated_app']['suggested_package_name'];
+    $waiverLines = evolayer_install_advisory_waiver_lines($appRoot);
 
     fwrite(STDOUT, <<<TXT
 
@@ -409,8 +413,31 @@ function evolayer_finalize_install(string $appRoot): void
   • App-owned and ejected files are never overwritten by `php artisan evolayer:resync`.
   • Optional Composer app identity: composer config name {$suggestedPackageName}
   • Verify your install:  php artisan evolayer:doctor
-
+{$waiverLines}
 TXT);
+}
+
+/**
+ * One notice per advisory waiver the starter ships in composer.json
+ * (config.audit.ignore), so a new project's owner hears about each once.
+ */
+function evolayer_install_advisory_waiver_lines(string $appRoot): string
+{
+    $composer = json_decode((string) @file_get_contents($appRoot.'/composer.json'), true);
+    $waivers = is_array($composer) ? ($composer['config']['audit']['ignore'] ?? []) : [];
+
+    if (! is_array($waivers) || $waivers === []) {
+        return '';
+    }
+
+    $lines = "\n  Security advisories waived in composer.json (config.audit.ignore):\n";
+
+    foreach ($waivers as $id => $reason) {
+        preg_match('/expires (\d{4}-\d{2}-\d{2})/', is_string($reason) ? $reason : '', $match);
+        $lines .= '  • '.$id.(isset($match[1]) ? ' — review by '.$match[1] : '').'. The reason is in composer.json; remove it once the cause is fixed.'."\n";
+    }
+
+    return $lines;
 }
 
 if (realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === realpath(__FILE__)) {
