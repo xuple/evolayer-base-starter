@@ -23,7 +23,7 @@ declare(strict_types=1);
  * resync before it changes anything.
  *
  * Exit codes: 0 published or skipped; 1 refused (unreadable file, invalid YAML,
- * no string `namespace` key, or `--path` without `--check`).
+ * no string `namespace` key, `--path` without `--check`, or any other argument).
  */
 
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -35,14 +35,20 @@ require $root.'/vendor/autoload.php';
 
 const BASE_NAMESPACE = 'evolayer.base';
 
-$checkOnly = in_array('--check', $argv, true);
+$checkOnly = false;
 $path = $root.'/ontology.yaml';
 $pathGiven = false;
 
-foreach ($argv as $argument) {
-    if (str_starts_with($argument, '--path=')) {
+foreach (array_slice($argv, 1) as $argument) {
+    if ($argument === '--check') {
+        $checkOnly = true;
+    } elseif (str_starts_with($argument, '--path=') && strlen($argument) > strlen('--path=')) {
         $path = substr($argument, strlen('--path='));
         $pathGiven = true;
+    } else {
+        fwrite(STDERR, 'Refused the Base ontology publish: unknown argument ['.$argument.']. Use --check, optionally with --path=<file>. Nothing was written.'.PHP_EOL);
+
+        exit(1);
     }
 }
 

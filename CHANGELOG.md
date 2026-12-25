@@ -52,9 +52,10 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   `scripts/evolayer-publish-ontology.php`, which refreshes the file only when
   it is absent or declares `namespace: evolayer.base`, skips it with a message
   when it declares any other namespace, and refuses when the file has no
-  readable namespace. Resync runs that check as its first step, so a refusal
-  stops it before the frontend, config or ontology is changed. The script's
-  `--path` option, which inspects another file, works only with `--check`. A
+  readable namespace. Resync runs that check as its first step, so if the
+  file can't be read when resync starts, it stops before the frontend, config
+  or ontology is changed. The script's `--path=<file>` option, which inspects
+  another file, works only with `--check`, and any other argument is refused. A
   host file that declares `evolayer.base` is still refreshed from the package,
   as before.
 

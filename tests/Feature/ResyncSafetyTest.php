@@ -55,14 +55,15 @@ test('managed landing pages render from brand config, not a full-file override',
 /**
  * @return array{exit: int, output: string}
  */
-function runOntologyGuard(string $path, bool $checkOnly = true): array
+function runOntologyGuard(string $path): array
 {
-    $command = array_filter([
+    // Always --check: a real run against this app would write its ontology.yaml.
+    $command = [
         PHP_BINARY,
         base_path('scripts/evolayer-publish-ontology.php'),
-        $checkOnly ? '--check' : null,
+        '--check',
         '--path='.$path,
-    ]);
+    ];
 
     $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
     $output = stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
@@ -79,7 +80,7 @@ function runOntologyGuard(string $path, bool $checkOnly = true): array
  *
  * @return array{exit: int, output: string, ontology: string}
  */
-function runOntologyGuardInTempApp(string $contents): array
+function runOntologyGuardInTempApp(string $contents, array $arguments = []): array
 {
     $root = sys_get_temp_dir().'/evolayer-guard-app-'.bin2hex(random_bytes(4));
     mkdir($root.'/scripts', recursive: true);
@@ -88,7 +89,7 @@ function runOntologyGuardInTempApp(string $contents): array
     file_put_contents($root.'/ontology.yaml', $contents);
 
     $process = proc_open(
-        [PHP_BINARY, $root.'/scripts/evolayer-publish-ontology.php'],
+        [PHP_BINARY, $root.'/scripts/evolayer-publish-ontology.php', ...$arguments],
         [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
         $pipes,
         $root,
@@ -122,18 +123,30 @@ test('the evolayer:resync script checks the ontology before it changes anything'
 });
 
 test('the ontology guard refuses --path without --check and writes nothing', function () {
-    $contents = "version: 1\nnamespace: evolayer.base\nname: EvoLayer Base\n";
-    $path = ontologyFixture($contents);
-    $appOntology = base_path('ontology.yaml');
-    $before = file_exists($appOntology) ? hash_file('sha256', $appOntology) : null;
+    $appContents = "version: 1\nnamespace: evolayer.workshop\nname: Workshop\n";
+    $baseCopy = ontologyFixture("version: 1\nnamespace: evolayer.base\nname: EvoLayer Base\n");
 
-    $run = runOntologyGuard($path, checkOnly: false);
+    $run = runOntologyGuardInTempApp($appContents, ['--path='.$baseCopy]);
 
     expect($run['exit'])->toBe(1)
         ->and($run['output'])->toContain('--path works only with --check')
-        ->and(file_get_contents($path))->toBe($contents)
-        ->and(file_exists($appOntology) ? hash_file('sha256', $appOntology) : null)->toBe($before);
+        ->and($run['ontology'])->toBe($appContents);
 });
+
+test('the ontology guard refuses an argument it does not know and writes nothing', function (array $arguments) {
+    $appContents = "version: 1\nnamespace: evolayer.workshop\nname: Workshop\n";
+
+    $run = runOntologyGuardInTempApp($appContents, $arguments);
+
+    expect($run['exit'])->toBe(1)
+        ->and($run['output'])->toContain('unknown argument')
+        ->and($run['ontology'])->toBe($appContents);
+})->with([
+    'bare --path' => [['--path']],
+    '--path with a space' => [['--path', '/tmp/other.yaml']],
+    'empty --path=' => [['--path=']],
+    'a typo' => [['--chek']],
+]);
 
 test('the ontology guard leaves an application namespace untouched', function () {
     $contents = "version: 1\nnamespace: evolayer.workshop\nname: Workshop\n";
