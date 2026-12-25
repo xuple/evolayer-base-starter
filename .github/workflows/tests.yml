@@ -14,6 +14,9 @@ permissions:
 
 jobs:
   ci:
+    # The weekly schedule is for the starter repository itself; in a project
+    # created from it, only pushes, pull requests and manual runs do anything.
+    if: github.event_name != 'schedule' || github.repository == 'xuple/evolayer-base-starter'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

@@ -24,13 +24,15 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   `xuple/evolayer-base` pin stays at exactly `0.2.0`.
 - One advisory is waived, not cleared: `PKSA-q4kk-fdbg-szk2` (low, `laravel/ai`:
   no size limit on remote attachment downloads). `xuple/evolayer-base` `0.2.0`
-  requires `laravel/ai` `^0.8.1`, and the fix is in `0.11.3` and `1.2.4`, where
-  the structured-streaming patch no longer applies. The waiver is in
+  requires `laravel/ai` `^0.8.1`; the fixed releases are `0.11.3` and later in
+  0.x and `1.2.4` and later in 1.x, where the structured-streaming patch no
+  longer applies. The waiver is in
   `composer.json` under `config.audit.ignore`, with its reason
   and an expiry of 2027-01-31; Composer 2.10 otherwise refuses any
   `composer update` while the locked version is flagged. It goes when Base
-  lifts the cap. New projects are told about it once, when `composer
-  create-project` finishes, and their README explains `config.audit.ignore`.
+  lifts the cap. New projects are told about it once, while `composer
+  create-project` sets them up, and their README explains
+  `config.audit.ignore`.
 - Updated the npm lock to clear all three advisories `npm audit` reported, all
   transitive: `es-toolkit` `1.48.1` → `1.54.0` (high) and `semver` `6.3.1` →
   `6.3.2` (moderate) in production dependencies, and `minimatch` `11.0.9` →
@@ -68,9 +70,9 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   `--check` as its first step. It refuses, and resync stops before the
   frontend, config or ontology is changed, when at that moment `ontology.yaml`
   can't be read, isn't valid YAML, declares no namespace, or would be published
-  but is a symbolic link (dangling or not), isn't writable, or sits in a folder
-  that isn't writable. A failure in a later step, or a file changed while
-  resync runs, can still leave part of the job done. The script's
+  but is a symbolic link (dangling or not), isn't writable, or doesn't exist
+  yet and its folder can't be written to. A failure in a later step, or a file
+  changed while resync runs, can still leave part of the job done. The script's
   `--path=<file>` option, which inspects another file, works only with
   `--check`, and any other argument is refused. A host file that declares
   `evolayer.base` is still refreshed from the package, as before.

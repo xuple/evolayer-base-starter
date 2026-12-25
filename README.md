@@ -131,9 +131,9 @@ composer require xuple/evolayer-base:X.Y.Z --with-dependencies   # the new exact
 composer evolayer:resync
 ```
 
-Base is pinned to one exact version, so `composer update` on its own won't move it. `composer require` with the new version rewrites the pin and updates the lock in one step, as the starter's own framework-bump workflow does.
+Base is pinned to one exact version, so `composer update` on its own won't move it. `composer require` with the new version rewrites the pin and updates the lock in one step.
 
-`evolayer:resync` is manifest-safe — it updates pristine stubs, keeps host-modified ones, and skips ejected surfaces (`--force` to overwrite local edits, `--dry-run` to preview). It refreshes `ontology.yaml` from Base only while that file declares `namespace: evolayer.base`; an application ontology with its own namespace is left as it is. **Do not edit files under `vendor/xuple/evolayer-base`.** Fix package internals [upstream](https://github.com/xuple/evolayer-base), then move the pin as above and run `composer evolayer:resync` here.
+`evolayer:resync` is manifest-safe — it updates pristine stubs, keeps host-modified ones, and skips ejected surfaces. To preview or force the frontend step, run the Artisan command directly: `php artisan evolayer:resync --dry-run`, or `--force` to overwrite local edits (`composer evolayer:resync` takes no extra arguments). It publishes `ontology.yaml` from Base only when the file is missing or declares `namespace: evolayer.base`; an application ontology with its own namespace is left as it is. **Do not edit files under `vendor/xuple/evolayer-base`.** Fix package internals [upstream](https://github.com/xuple/evolayer-base), then move the pin as above and run `composer evolayer:resync` here.
 
 To add Base to an existing app instead, use `php artisan evolayer:install` — you don't need that command in this starter, its work is already pre-applied.
 

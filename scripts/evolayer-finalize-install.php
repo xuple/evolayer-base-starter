@@ -182,9 +182,9 @@ composer require xuple/evolayer-base:X.Y.Z --with-dependencies   # the new exact
 composer evolayer:resync
 ```
 
-Base is pinned to one exact version, so `composer update` on its own won't move it. `composer require` with the new version rewrites the pin and updates the lock in one step, as the starter's own framework-bump workflow does.
+Base is pinned to one exact version, so `composer update` on its own won't move it. `composer require` with the new version rewrites the pin and updates the lock in one step.
 
-`evolayer:resync` is manifest-safe — it updates pristine stubs, keeps your edits, and skips ejected surfaces (`--force` to overwrite local edits, `--dry-run` to preview). Fix package internals [upstream](https://github.com/xuple/evolayer-base), then resync here — never by editing `vendor/`.
+`evolayer:resync` is manifest-safe — it updates pristine stubs, keeps your edits, and skips ejected surfaces. To preview or force the frontend step, run `php artisan evolayer:resync --dry-run`, or `--force` to overwrite local edits (`composer evolayer:resync` takes no extra arguments). Fix package internals [upstream](https://github.com/xuple/evolayer-base), then resync here — never by editing `vendor/`.
 
 ## Tooling & verification
 
@@ -202,7 +202,7 @@ This app is pre-wired for AI coding agents (Claude Code, Codex, OpenCode, Cursor
 ## Notes
 
 - Commit `composer.lock` for reproducible installs (team / CI / production).
-- Any entry under `config.audit.ignore` in `composer.json` is a security advisory the starter waived, with its reason and an expiry date. Review each by its date, and remove it once its cause is fixed.
+- The starter ships its security advisory waivers under `config.audit.ignore` in `composer.json`, each with its reason and an expiry date. Nothing reminds you of those dates: review each by its date, and remove it once its cause is fixed.
 - Optional: claim your own Composer package name with `composer config name {$suggestedPackageName}`.
 MD;
 }
