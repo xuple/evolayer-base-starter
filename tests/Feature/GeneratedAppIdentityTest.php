@@ -174,7 +174,7 @@ test('finalizer auto-run only brands during create-project (footgun guard)', fun
 test('a generated README moves the exact Base pin with composer require, not composer update', function () {
     $readme = evolayer_install_generated_readme(sys_get_temp_dir(), 'acme/portal');
 
-    expect($readme)->toContain('composer require xuple/evolayer-base:X.Y.Z --with-dependencies')
+    expect($readme)->toContain('composer require xuple/evolayer-base:X.Y.Z --with-all-dependencies')
         ->not->toContain('composer update xuple/evolayer-base');
 });
 

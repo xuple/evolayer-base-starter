@@ -44,8 +44,9 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   must name an expiry date (`expires YYYY-MM-DD` in its reason), and the suite
   fails once that date has passed. It runs in this repository only (it is
   export-ignored, so new projects don't inherit a test that starts failing on
-  a fixed date), and the tests workflow now also runs weekly, so a lapsed
-  waiver or a new advisory shows up here.
+  a fixed date), and the tests workflow now also runs weekly here (Monday
+  06:00 UTC; the scheduled run does nothing in a project created from the
+  starter), so a lapsed waiver or a new advisory shows up here.
 
 ### Changed
 
@@ -56,8 +57,14 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   their machines.
 - The framework-update instructions in this README and in a new project's
   README now use `composer require xuple/evolayer-base:X.Y.Z
-  --with-dependencies`. Base is pinned to one exact version, so the
+  --with-all-dependencies`. Base is pinned to one exact version, so the
   `composer update xuple/evolayer-base` they gave before moved nothing.
+  `--with-all-dependencies` is needed because the starter requires
+  `laravel/framework`, Inertia, Fortify and others directly: when a new Base
+  needs a newer one of those, `--with-dependencies` keeps it locked and
+  Composer stops with an error. The framework-bump workflow's
+  `composer update xuple/evolayer-base` now uses `--with-all-dependencies` for
+  the same reason.
 
 ### Fixed
 

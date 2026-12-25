@@ -454,7 +454,8 @@ flow.
 
 ## CI access note
 
-Public CI runs on push, pull request, and `workflow_dispatch`. It no longer
+Public CI runs on push, pull request, `workflow_dispatch`, and weekly (the
+tests workflow, Monday 06:00 UTC, in this repository only). It no longer
 needs a repository-access secret: `composer install` resolves the base package
 from Packagist, then the workflows run validation, audits, generated frontend
 contract preparation, build, strict doctor, tests, lint, and format checks.

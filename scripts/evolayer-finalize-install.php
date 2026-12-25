@@ -178,11 +178,11 @@ If streaming misbehaves, run `php artisan evolayer:doctor` — it health-checks 
 ## Updating the framework
 
 ```bash
-composer require xuple/evolayer-base:X.Y.Z --with-dependencies   # the new exact version
+composer require xuple/evolayer-base:X.Y.Z --with-all-dependencies   # the new exact version
 composer evolayer:resync
 ```
 
-Base is pinned to one exact version, so `composer update` on its own won't move it. `composer require` with the new version rewrites the pin and updates the lock in one step.
+Base is pinned to one exact version, so `composer update` on its own won't move it. `composer require` with the new version rewrites the pin and updates the lock in one step. `--with-all-dependencies` also lets Composer move packages this `composer.json` requires directly, such as `laravel/framework`, when the new Base needs newer ones; `--with-dependencies` would keep them locked and stop with an error.
 
 `evolayer:resync` is manifest-safe — it updates pristine stubs, keeps your edits, and skips ejected surfaces. To preview or force the frontend step, run `php artisan evolayer:resync --dry-run`, or `--force` to overwrite local edits (`composer evolayer:resync` takes no extra arguments). Fix package internals [upstream](https://github.com/xuple/evolayer-base), then resync here — never by editing `vendor/`.
 

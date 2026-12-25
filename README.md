@@ -127,11 +127,11 @@ If streaming misbehaves, run `php artisan evolayer:doctor` — it verifies the p
 The EvoLayer React stubs are committed so the repo clones and builds without a publish step. To pull a newer `xuple/evolayer-base` release:
 
 ```bash
-composer require xuple/evolayer-base:X.Y.Z --with-dependencies   # the new exact version
+composer require xuple/evolayer-base:X.Y.Z --with-all-dependencies   # the new exact version
 composer evolayer:resync
 ```
 
-Base is pinned to one exact version, so `composer update` on its own won't move it. `composer require` with the new version rewrites the pin and updates the lock in one step.
+Base is pinned to one exact version, so `composer update` on its own won't move it. `composer require` with the new version rewrites the pin and updates the lock in one step. `--with-all-dependencies` also lets Composer move packages this `composer.json` requires directly, such as `laravel/framework`, when the new Base needs newer ones; `--with-dependencies` would keep them locked and stop with an error.
 
 `evolayer:resync` is manifest-safe — it updates pristine stubs, keeps host-modified ones, and skips ejected surfaces. To preview or force the frontend step, run the Artisan command directly: `php artisan evolayer:resync --dry-run`, or `--force` to overwrite local edits (`composer evolayer:resync` takes no extra arguments). It publishes `ontology.yaml` from Base only when the file is missing or declares `namespace: evolayer.base`; an application ontology with its own namespace is left as it is. **Do not edit files under `vendor/xuple/evolayer-base`.** Fix package internals [upstream](https://github.com/xuple/evolayer-base), then move the pin as above and run `composer evolayer:resync` here.
 
