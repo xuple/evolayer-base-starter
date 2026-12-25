@@ -308,6 +308,27 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
     - Logout redirects back to the public landing page.
     - `/dashboard` loads (retained scaffold route, not the primary post-auth destination).
 
+    **`v0.2.3` release candidate status — Human browser smoke: NOT PERFORMED.**
+    Nobody looked at the pages by eye for this release. The owner decided on
+    2026-12-25 to publish without a human look.
+
+    In its place, an agent walked the checklist in headless browsers
+    (Playwright 1.65.2: Chromium 158.0.8127.18, Firefox 159.0 and WebKit 27.2)
+    against commit `2851b4058eee0633e27ab924563f84661edf607f`, served by
+    `php artisan serve` with production-built assets. In each engine: the
+    public `/` explainer; signing in, which landed on `/home` with the command
+    bar; the palette opening, fully drawn, from a click on the command bar and
+    from `Ctrl`+`K`; the Settings Profile, Security and Appearance pages; and
+    signing out to `/`. At a 390×844 touch viewport, in Chromium and WebKit, the
+    first three of those passed. No console or page errors were recorded. No
+    application code, asset or lock changed between that commit and
+    `2682062`.
+
+    A passkey registered with Chromium's virtual authenticator on the
+    `v0.2.1` and `v0.2.2` locks signed in after the same project moved to this
+    release's locks. Real devices, other kinds of key and layout by eye were
+    not covered.
+
     **`v0.2.0-rc.2` status — Human browser smoke: PASSED.**
 
     | Field | Value |
