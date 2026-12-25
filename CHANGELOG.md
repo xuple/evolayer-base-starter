@@ -19,8 +19,9 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   `11.23.14` → `11.25.3`, `spomky-labs/pki-framework` `1.6.3` → `1.7.0`,
   `cbor-php` `3.4.2` → `3.5.1`, `web-auth/webauthn-lib` `5.3.17` → `5.3.20`,
   `league/commonmark` `2.10.8` → `2.11.4`, Carbon `3.15.1` → `3.16.1` and
-  `mtdowling/jmespath.php` `2.9.2` → `2.11.0`, with the transitive updates
-  those require. The `xuple/evolayer-base` pin stays at exactly `0.2.0`.
+  `mtdowling/jmespath.php` `2.9.2` → `2.11.0`, and other updates within range:
+  76 packages changed in all (71 updated, 4 added, 1 removed). The
+  `xuple/evolayer-base` pin stays at exactly `0.2.0`.
 - One advisory is waived, not cleared: `PKSA-q4kk-fdbg-szk2` (low, `laravel/ai`:
   no size limit on remote attachment downloads). `xuple/evolayer-base` `0.2.0`
   requires `laravel/ai` `^0.8.1`, and the fix is in `0.11.3` and `1.2.4`, where
@@ -28,21 +29,33 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   `composer.json` under `config.audit.ignore`, with its reason
   and an expiry of 2027-01-31; Composer 2.10 otherwise refuses any
   `composer update` while the locked version is flagged. It goes when Base
-  lifts the cap.
-- Updated the npm lock to clear the two production advisories `npm audit`
-  reported: `es-toolkit` `1.48.1` → `1.54.0` (high) and `semver` `6.3.1` →
-  `6.3.2` (moderate), both transitive. `npm audit` reports no vulnerabilities.
+  lifts the cap. New projects are told about it once, when `composer
+  create-project` finishes, and their README explains `config.audit.ignore`.
+- Updated the npm lock to clear all three advisories `npm audit` reported, all
+  transitive: `es-toolkit` `1.48.1` → `1.54.0` (high) and `semver` `6.3.1` →
+  `6.3.2` (moderate) in production dependencies, and `minimatch` `11.0.9` →
+  `11.0.23` (low, development only). `npm audit` reports no vulnerabilities.
 
 ### Added
 
 - `tests/Unit/ComposerAdvisoryWaiverTest.php`: every Composer advisory waiver
   must name an expiry date (`expires YYYY-MM-DD` in its reason), and the suite
-  fails once that date has passed.
+  fails once that date has passed. It runs in this repository only (it is
+  export-ignored, so new projects don't inherit a test that starts failing on
+  a fixed date), and the tests workflow now also runs weekly, so a lapsed
+  waiver or a new advisory shows up here.
 
 ### Changed
 
 - Laravel Boost `2.10.4` → `2.11.2`, with the agent guidelines and skills
   regenerated on PHP 8.4.
+- `RELEASE.md` is no longer copied into new projects (export-ignored, like
+  `README.md` and `CHANGELOG.md`). Its release records no longer name people or
+  their machines.
+- The framework-update instructions in this README and in a new project's
+  README now use `composer require xuple/evolayer-base:X.Y.Z
+  --with-dependencies`. Base is pinned to one exact version, so the
+  `composer update xuple/evolayer-base` they gave before moved nothing.
 
 ### Fixed
 
@@ -50,14 +63,17 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   ontology. It used to force-publish Base's `ontology.yaml` stub over the host
   file whatever it held. The publish now runs through
   `scripts/evolayer-publish-ontology.php`, which refreshes the file only when
-  it is absent or declares `namespace: evolayer.base`, skips it with a message
-  when it declares any other namespace, and refuses when the file has no
-  readable namespace. Resync runs that check as its first step, so if the
-  file can't be read when resync starts, it stops before the frontend, config
-  or ontology is changed. The script's `--path=<file>` option, which inspects
-  another file, works only with `--check`, and any other argument is refused. A
-  host file that declares `evolayer.base` is still refreshed from the package,
-  as before.
+  it is absent or declares `namespace: evolayer.base`, and skips it with a
+  message when it declares any other namespace. Resync runs the script's
+  `--check` as its first step. It refuses, and resync stops before the
+  frontend, config or ontology is changed, when at that moment `ontology.yaml`
+  can't be read, isn't valid YAML, declares no namespace, or would be published
+  but is a symbolic link (dangling or not), isn't writable, or sits in a folder
+  that isn't writable. A failure in a later step, or a file changed while
+  resync runs, can still leave part of the job done. The script's
+  `--path=<file>` option, which inspects another file, works only with
+  `--check`, and any other argument is refused. A host file that declares
+  `evolayer.base` is still refreshed from the package, as before.
 
 ## [0.2.2] - 2026-12-04
 
