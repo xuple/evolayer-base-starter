@@ -72,6 +72,34 @@ function runOntologyGuard(string $path, bool $checkOnly = true): array
     return ['exit' => proc_close($process), 'output' => $output];
 }
 
+/**
+ * Run the guard for real (not --check) inside a throwaway app copy: the script
+ * under a temp root with vendor/ linked in and the given ontology.yaml, so a
+ * real run can never reach this repo's own ontology.yaml.
+ *
+ * @return array{exit: int, output: string, ontology: string}
+ */
+function runOntologyGuardInTempApp(string $contents): array
+{
+    $root = sys_get_temp_dir().'/evolayer-guard-app-'.bin2hex(random_bytes(4));
+    mkdir($root.'/scripts', recursive: true);
+    copy(base_path('scripts/evolayer-publish-ontology.php'), $root.'/scripts/evolayer-publish-ontology.php');
+    symlink(base_path('vendor'), $root.'/vendor');
+    file_put_contents($root.'/ontology.yaml', $contents);
+
+    $process = proc_open(
+        [PHP_BINARY, $root.'/scripts/evolayer-publish-ontology.php'],
+        [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        $pipes,
+        $root,
+    );
+    $output = stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+
+    return ['exit' => proc_close($process), 'output' => $output, 'ontology' => (string) file_get_contents($root.'/ontology.yaml')];
+}
+
 function ontologyFixture(string $contents): string
 {
     $path = (string) tempnam(sys_get_temp_dir(), 'evolayer-ontology-');
@@ -86,6 +114,27 @@ test('the evolayer:resync script publishes the Base ontology only through the gu
         ->toContain('@php scripts/evolayer-publish-ontology.php');
 });
 
+test('the evolayer:resync script checks the ontology before it changes anything', function () {
+    $composer = json_decode((string) file_get_contents(base_path('composer.json')), true);
+
+    expect($composer['scripts']['evolayer:resync'][0] ?? null)
+        ->toBe('@php scripts/evolayer-publish-ontology.php --check');
+});
+
+test('the ontology guard refuses --path without --check and writes nothing', function () {
+    $contents = "version: 1\nnamespace: evolayer.base\nname: EvoLayer Base\n";
+    $path = ontologyFixture($contents);
+    $appOntology = base_path('ontology.yaml');
+    $before = file_exists($appOntology) ? hash_file('sha256', $appOntology) : null;
+
+    $run = runOntologyGuard($path, checkOnly: false);
+
+    expect($run['exit'])->toBe(1)
+        ->and($run['output'])->toContain('--path works only with --check')
+        ->and(file_get_contents($path))->toBe($contents)
+        ->and(file_exists($appOntology) ? hash_file('sha256', $appOntology) : null)->toBe($before);
+});
+
 test('the ontology guard leaves an application namespace untouched', function () {
     $contents = "version: 1\nnamespace: evolayer.workshop\nname: Workshop\n";
     $path = ontologyFixture($contents);
@@ -93,11 +142,11 @@ test('the ontology guard leaves an application namespace untouched', function ()
     expect(runOntologyGuard($path))->toMatchArray(['exit' => 0])
         ->and(runOntologyGuard($path)['output'])->toStartWith('skip:');
 
-    $run = runOntologyGuard($path, checkOnly: false);
+    $run = runOntologyGuardInTempApp($contents);
 
     expect($run['exit'])->toBe(0)
         ->and($run['output'])->toContain('Skipped the Base ontology publish')
-        ->and(file_get_contents($path))->toBe($contents);
+        ->and($run['ontology'])->toBe($contents);
 });
 
 test('the ontology guard publishes over an evolayer.base copy or an absent file', function () {
@@ -112,11 +161,13 @@ test('the ontology guard publishes over an evolayer.base copy or an absent file'
 test('the ontology guard refuses a file it cannot read a namespace from', function (string $contents) {
     $path = ontologyFixture($contents);
 
-    $run = runOntologyGuard($path, checkOnly: false);
+    expect(runOntologyGuard($path)['exit'])->toBe(1);
+
+    $run = runOntologyGuardInTempApp($contents);
 
     expect($run['exit'])->toBe(1)
         ->and($run['output'])->toContain('Refused the Base ontology publish')
-        ->and(file_get_contents($path))->toBe($contents);
+        ->and($run['ontology'])->toBe($contents);
 })->with([
     'invalid YAML' => ["namespace: [unclosed\n"],
     'no namespace' => ["version: 1\nname: Something\n"],

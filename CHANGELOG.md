@@ -51,9 +51,12 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   file whatever it held. The publish now runs through
   `scripts/evolayer-publish-ontology.php`, which refreshes the file only when
   it is absent or declares `namespace: evolayer.base`, skips it with a message
-  when it declares any other namespace, and stops resync without writing when
-  the file has no readable namespace. A host file that declares
-  `evolayer.base` is still refreshed from the package, as before.
+  when it declares any other namespace, and refuses when the file has no
+  readable namespace. Resync runs that check as its first step, so a refusal
+  stops it before the frontend, config or ontology is changed. The script's
+  `--path` option, which inspects another file, works only with `--check`. A
+  host file that declares `evolayer.base` is still refreshed from the package,
+  as before.
 
 ## [0.2.2] - 2026-12-04
 

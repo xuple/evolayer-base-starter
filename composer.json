@@ -65,6 +65,7 @@
       "npm run build"
     ],
     "evolayer:resync": [
+      "@php scripts/evolayer-publish-ontology.php --check",
       "@php artisan evolayer:resync",
       "@php artisan vendor:publish --tag=evolayer-base-config --force",
       "@php scripts/evolayer-publish-ontology.php",

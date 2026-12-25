@@ -13,11 +13,17 @@ declare(strict_types=1);
  *
  *   php scripts/evolayer-publish-ontology.php            decide, then publish or skip
  *   php scripts/evolayer-publish-ontology.php --check    print the decision only
- *   ... --path=<file>                                    host ontology to inspect
+ *   ... --check --path=<file>                            inspect another file
  *                                                        (default: ./ontology.yaml)
  *
+ * `--path` works only with `--check`: a publish always writes this app's own
+ * `ontology.yaml`, so it is decided from that file and no other.
+ *
+ * `composer evolayer:resync` runs `--check` as its first step, so a refusal stops
+ * resync before it changes anything.
+ *
  * Exit codes: 0 published or skipped; 1 refused (unreadable file, invalid YAML,
- * or no string `namespace` key), so resync stops before anything is overwritten.
+ * no string `namespace` key, or `--path` without `--check`).
  */
 
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -31,11 +37,19 @@ const BASE_NAMESPACE = 'evolayer.base';
 
 $checkOnly = in_array('--check', $argv, true);
 $path = $root.'/ontology.yaml';
+$pathGiven = false;
 
 foreach ($argv as $argument) {
     if (str_starts_with($argument, '--path=')) {
         $path = substr($argument, strlen('--path='));
+        $pathGiven = true;
     }
+}
+
+if ($pathGiven && ! $checkOnly) {
+    fwrite(STDERR, 'Refused the Base ontology publish: --path works only with --check. A publish always writes this app\'s ontology.yaml, so it is decided from that file. Nothing was written.'.PHP_EOL);
+
+    exit(1);
 }
 
 /**
@@ -77,7 +91,13 @@ $result = evolayerOntologyPublishDecision($path);
 if ($checkOnly) {
     fwrite(STDOUT, $result['decision'].': '.$result['reason'].PHP_EOL);
 
-    exit($result['decision'] === 'refuse' ? 1 : 0);
+    if ($result['decision'] === 'refuse') {
+        fwrite(STDERR, 'Refused the Base ontology publish: '.rtrim($result['reason'], '.').'. Nothing was written; fix ontology.yaml or remove it, then run resync again.'.PHP_EOL);
+
+        exit(1);
+    }
+
+    exit(0);
 }
 
 switch ($result['decision']) {
@@ -87,7 +107,7 @@ switch ($result['decision']) {
         exit(0);
 
     case 'refuse':
-        fwrite(STDERR, 'Refused the Base ontology publish: '.$result['reason'].'. Nothing was overwritten; fix ontology.yaml or remove it, then run resync again.'.PHP_EOL);
+        fwrite(STDERR, 'Refused the Base ontology publish: '.rtrim($result['reason'], '.').'. Nothing was written; fix ontology.yaml or remove it, then run resync again.'.PHP_EOL);
 
         exit(1);
 
