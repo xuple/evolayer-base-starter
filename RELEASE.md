@@ -321,9 +321,9 @@ composer config repositories.evolayer-base path ../evolayer-base   # do not comm
     bar; the palette opening, fully drawn, from a click on the command bar and
     from `Ctrl`+`K`; the Settings Profile, Security and Appearance pages; and
     signing out to `/`. At a 390×844 touch viewport, in Chromium and WebKit, the
-    first three of those passed. No console or page errors were recorded. No
-    application code, asset or lock changed between that commit and
-    `2682062`.
+    first three of those passed. No console or page errors were recorded.
+    After the 2026-12-29 lock update for four packages, the same walk was run
+    again against `602b99a`, with the same result.
 
     A passkey registered with Chromium's virtual authenticator on the
     `v0.2.1` and `v0.2.2` locks signed in after the same project moved to this
