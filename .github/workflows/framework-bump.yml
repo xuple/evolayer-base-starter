@@ -81,7 +81,7 @@ jobs:
       - name: Refresh composer.lock
         if: steps.detect.outputs.needs_bump == 'true'
         run: |
-          composer update xuple/evolayer-base --with-dependencies \
+          composer update xuple/evolayer-base --with-all-dependencies \
             --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 
       - name: Validate Composer metadata

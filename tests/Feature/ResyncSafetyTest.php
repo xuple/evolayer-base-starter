@@ -55,14 +55,15 @@ test('managed landing pages render from brand config, not a full-file override',
 /**
  * @return array{exit: int, output: string}
  */
-function runOntologyGuard(string $path, bool $checkOnly = true): array
+function runOntologyGuard(string $path): array
 {
-    $command = array_filter([
+    // Always --check: a real run against this app would write its ontology.yaml.
+    $command = [
         PHP_BINARY,
         base_path('scripts/evolayer-publish-ontology.php'),
-        $checkOnly ? '--check' : null,
+        '--check',
         '--path='.$path,
-    ]);
+    ];
 
     $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
     $output = stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
@@ -70,6 +71,36 @@ function runOntologyGuard(string $path, bool $checkOnly = true): array
     fclose($pipes[2]);
 
     return ['exit' => proc_close($process), 'output' => $output];
+}
+
+/**
+ * Run the guard for real (not --check) inside a throwaway app copy: the script
+ * under a temp root with vendor/ linked in and the given ontology.yaml, so a
+ * real run can never reach this repo's own ontology.yaml.
+ *
+ * @return array{exit: int, output: string, ontology: string}
+ */
+function runOntologyGuardInTempApp(string $contents, array $arguments = []): array
+{
+    $root = sys_get_temp_dir().'/evolayer-guard-app-'.bin2hex(random_bytes(4));
+    mkdir($root.'/scripts', recursive: true);
+    copy(base_path('scripts/evolayer-publish-ontology.php'), $root.'/scripts/evolayer-publish-ontology.php');
+    symlink(base_path('vendor'), $root.'/vendor');
+    file_put_contents($root.'/ontology.yaml', $contents);
+
+    $arguments = array_map(fn (string $argument): string => str_replace('__ROOT__', $root, $argument), $arguments);
+
+    $process = proc_open(
+        [PHP_BINARY, $root.'/scripts/evolayer-publish-ontology.php', ...$arguments],
+        [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        $pipes,
+        $root,
+    );
+    $output = stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+
+    return ['exit' => proc_close($process), 'output' => $output, 'ontology' => (string) file_get_contents($root.'/ontology.yaml')];
 }
 
 function ontologyFixture(string $contents): string
@@ -86,6 +117,39 @@ test('the evolayer:resync script publishes the Base ontology only through the gu
         ->toContain('@php scripts/evolayer-publish-ontology.php');
 });
 
+test('the evolayer:resync script checks the ontology before it changes anything', function () {
+    $composer = json_decode((string) file_get_contents(base_path('composer.json')), true);
+
+    expect($composer['scripts']['evolayer:resync'][0] ?? null)
+        ->toBe('@php scripts/evolayer-publish-ontology.php --check');
+});
+
+test('the ontology guard refuses --path without --check and writes nothing', function () {
+    $appContents = "version: 1\nnamespace: evolayer.workshop\nname: Workshop\n";
+    $baseCopy = ontologyFixture("version: 1\nnamespace: evolayer.base\nname: EvoLayer Base\n");
+
+    $run = runOntologyGuardInTempApp($appContents, ['--path='.$baseCopy]);
+
+    expect($run['exit'])->toBe(1)
+        ->and($run['output'])->toContain('--path works only with --check')
+        ->and($run['ontology'])->toBe($appContents);
+});
+
+test('the ontology guard refuses an argument it does not know and writes nothing', function (array $arguments) {
+    $appContents = "version: 1\nnamespace: evolayer.workshop\nname: Workshop\n";
+
+    $run = runOntologyGuardInTempApp($appContents, $arguments);
+
+    expect($run['exit'])->toBe(1)
+        ->and($run['output'])->toContain('unknown argument')
+        ->and($run['ontology'])->toBe($appContents);
+})->with([
+    'bare --path' => [['--path']],
+    '--path with a space' => [['--path', '/tmp/other.yaml']],
+    'empty --path=' => [['--path=']],
+    'a typo' => [['--chek']],
+]);
+
 test('the ontology guard leaves an application namespace untouched', function () {
     $contents = "version: 1\nnamespace: evolayer.workshop\nname: Workshop\n";
     $path = ontologyFixture($contents);
@@ -93,11 +157,11 @@ test('the ontology guard leaves an application namespace untouched', function ()
     expect(runOntologyGuard($path))->toMatchArray(['exit' => 0])
         ->and(runOntologyGuard($path)['output'])->toStartWith('skip:');
 
-    $run = runOntologyGuard($path, checkOnly: false);
+    $run = runOntologyGuardInTempApp($contents);
 
     expect($run['exit'])->toBe(0)
         ->and($run['output'])->toContain('Skipped the Base ontology publish')
-        ->and(file_get_contents($path))->toBe($contents);
+        ->and($run['ontology'])->toBe($contents);
 });
 
 test('the ontology guard publishes over an evolayer.base copy or an absent file', function () {
@@ -109,14 +173,81 @@ test('the ontology guard publishes over an evolayer.base copy or an absent file'
         ->and(runOntologyGuard($absent)['output'])->toStartWith('publish:');
 });
 
+test('the ontology guard refuses to publish through a symbolic link, dangling or not', function () {
+    $dir = sys_get_temp_dir().'/evolayer-guard-links-'.bin2hex(random_bytes(4));
+    mkdir($dir);
+    file_put_contents($dir.'/base.yaml', "version: 1\nnamespace: evolayer.base\n");
+    file_put_contents($dir.'/app.yaml', "version: 1\nnamespace: evolayer.workshop\n");
+    symlink($dir.'/missing.yaml', $dir.'/dangling.yaml');
+    symlink($dir.'/base.yaml', $dir.'/to-base.yaml');
+    symlink($dir.'/app.yaml', $dir.'/to-app.yaml');
+
+    expect(runOntologyGuard($dir.'/dangling.yaml'))->toMatchArray(['exit' => 1])
+        ->and(runOntologyGuard($dir.'/dangling.yaml')['output'])->toContain('symbolic link to a file that does not exist')
+        ->and(runOntologyGuard($dir.'/to-base.yaml'))->toMatchArray(['exit' => 1])
+        ->and(runOntologyGuard($dir.'/to-base.yaml')['output'])->toContain('will not publish through it')
+        ->and(runOntologyGuard($dir.'/to-app.yaml')['output'])->toStartWith('skip:');
+});
+
+test('the ontology guard refuses to publish where it cannot write', function () {
+    if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+        $this->markTestSkipped('root can write read-only files');
+    }
+
+    $dir = sys_get_temp_dir().'/evolayer-guard-perms-'.bin2hex(random_bytes(4));
+    mkdir($dir.'/locked', recursive: true);
+    file_put_contents($dir.'/read-only.yaml', "version: 1\nnamespace: evolayer.base\n");
+    chmod($dir.'/read-only.yaml', 0444);
+    chmod($dir.'/locked', 0555);
+
+    try {
+        expect(runOntologyGuard($dir.'/read-only.yaml'))->toMatchArray(['exit' => 1])
+            ->and(runOntologyGuard($dir.'/read-only.yaml')['output'])->toContain($dir.'/read-only.yaml is not writable')
+            ->and(runOntologyGuard($dir.'/locked/ontology.yaml'))->toMatchArray(['exit' => 1])
+            ->and(runOntologyGuard($dir.'/locked/ontology.yaml')['output'])->toContain('folder for '.$dir.'/locked/ontology.yaml is not writable');
+    } finally {
+        chmod($dir.'/locked', 0755);
+    }
+});
+
+test('a --check with --path names the file it read and gives no advice', function () {
+    $candidate = ontologyFixture("namespace: [unclosed\n");
+
+    $run = runOntologyGuard($candidate);
+
+    expect($run['exit'])->toBe(1)
+        ->and($run['output'])->toContain($candidate.' is not valid YAML')
+        ->and($run['output'])->toContain('This step wrote nothing.')
+        ->and($run['output'])->not->toContain('remove it')
+        ->and($run['output'])->not->toContain('looked at');
+});
+
+test('a --check with --path gives no advice even when the path is the app ontology', function (string $pathArgument, string $named) {
+    $broken = "namespace: [unclosed\n";
+
+    $run = runOntologyGuardInTempApp($broken, ['--check', $pathArgument]);
+
+    expect($run['exit'])->toBe(1)
+        ->and($run['output'])->toContain($named.' is not valid YAML')
+        ->and($run['output'])->toContain('This step wrote nothing.')
+        ->and($run['output'])->not->toContain('remove it')
+        ->and($run['ontology'])->toBe($broken);
+})->with([
+    'plain name' => ['--path=ontology.yaml', 'ontology.yaml'],
+    'dot slash' => ['--path=./ontology.yaml', './ontology.yaml'],
+    'full path' => ['--path=__ROOT__/ontology.yaml', '/ontology.yaml'],
+]);
+
 test('the ontology guard refuses a file it cannot read a namespace from', function (string $contents) {
     $path = ontologyFixture($contents);
 
-    $run = runOntologyGuard($path, checkOnly: false);
+    expect(runOntologyGuard($path)['exit'])->toBe(1);
+
+    $run = runOntologyGuardInTempApp($contents);
 
     expect($run['exit'])->toBe(1)
         ->and($run['output'])->toContain('Refused the Base ontology publish')
-        ->and(file_get_contents($path))->toBe($contents);
+        ->and($run['ontology'])->toBe($contents);
 })->with([
     'invalid YAML' => ["namespace: [unclosed\n"],
     'no namespace' => ["version: 1\nname: Something\n"],

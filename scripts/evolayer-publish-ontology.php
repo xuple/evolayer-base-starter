@@ -13,11 +13,19 @@ declare(strict_types=1);
  *
  *   php scripts/evolayer-publish-ontology.php            decide, then publish or skip
  *   php scripts/evolayer-publish-ontology.php --check    print the decision only
- *   ... --path=<file>                                    host ontology to inspect
+ *   ... --check --path=<file>                            inspect another file
  *                                                        (default: ./ontology.yaml)
  *
+ * `--path` works only with `--check`: a publish always writes this app's own
+ * `ontology.yaml`, so it is decided from that file and no other.
+ *
+ * `composer evolayer:resync` runs `--check` as its first step, so a refusal stops
+ * resync before it changes anything.
+ *
  * Exit codes: 0 published or skipped; 1 refused (unreadable file, invalid YAML,
- * or no string `namespace` key), so resync stops before anything is overwritten.
+ * no string `namespace` key, a symbolic link or an unwritable file or folder
+ * where a publish would write, `--path` without `--check`, or any other
+ * argument).
  */
 
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -29,32 +37,83 @@ require $root.'/vendor/autoload.php';
 
 const BASE_NAMESPACE = 'evolayer.base';
 
-$checkOnly = in_array('--check', $argv, true);
+$checkOnly = false;
 $path = $root.'/ontology.yaml';
+$pathGiven = false;
 
-foreach ($argv as $argument) {
-    if (str_starts_with($argument, '--path=')) {
+foreach (array_slice($argv, 1) as $argument) {
+    if ($argument === '--check') {
+        $checkOnly = true;
+    } elseif (str_starts_with($argument, '--path=') && strlen($argument) > strlen('--path=')) {
         $path = substr($argument, strlen('--path='));
+        $pathGiven = true;
+    } else {
+        fwrite(STDERR, 'Refused the Base ontology publish: unknown argument ['.$argument.']. Use --check, optionally with --path=<file>. This step wrote nothing.'.PHP_EOL);
+
+        exit(1);
     }
+}
+
+// The messages name the file that was read: the --path value as given, or
+// this app's ontology.yaml.
+$label = $pathGiven ? $path : 'ontology.yaml';
+
+if ($pathGiven && ! $checkOnly) {
+    fwrite(STDERR, 'Refused the Base ontology publish: --path works only with --check. A publish always writes this app\'s ontology.yaml, so it is decided from that file. This step wrote nothing.'.PHP_EOL);
+
+    exit(1);
+}
+
+/**
+ * The decision, with a publish turned into a refusal when it couldn't be
+ * carried out safely: a publish must write $path itself, so a symbolic link
+ * (dangling or not) or a file or folder that can't be written is refused here,
+ * before resync changes anything.
+ *
+ * @return array{decision: 'publish'|'skip'|'refuse', namespace: ?string, reason: string}
+ */
+function evolayerOntologyPublishDecision(string $path, string $label = 'ontology.yaml'): array
+{
+    $result = evolayerOntologyNamespaceDecision($path, $label);
+
+    if ($result['decision'] !== 'publish') {
+        return $result;
+    }
+
+    if (is_link($path)) {
+        return ['decision' => 'refuse', 'namespace' => $result['namespace'], 'reason' => $label.' is a symbolic link, and resync will not publish through it'];
+    }
+
+    if (file_exists($path) ? ! is_writable($path) : ! is_writable(dirname($path))) {
+        return ['decision' => 'refuse', 'namespace' => $result['namespace'], 'reason' => file_exists($path)
+            ? $label.' is not writable'
+            : 'the folder for '.$label.' is not writable'];
+    }
+
+    return $result;
 }
 
 /**
  * @return array{decision: 'publish'|'skip'|'refuse', namespace: ?string, reason: string}
  */
-function evolayerOntologyPublishDecision(string $path): array
+function evolayerOntologyNamespaceDecision(string $path, string $label = 'ontology.yaml'): array
 {
-    if (! file_exists($path)) {
-        return ['decision' => 'publish', 'namespace' => null, 'reason' => 'no host ontology.yaml yet'];
+    if (! file_exists($path) && ! is_link($path)) {
+        return ['decision' => 'publish', 'namespace' => null, 'reason' => 'no '.$label.' yet'];
+    }
+
+    if (is_link($path) && ! file_exists($path)) {
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => $label.' is a symbolic link to a file that does not exist'];
     }
 
     if (! is_file($path) || ! is_readable($path)) {
-        return ['decision' => 'refuse', 'namespace' => null, 'reason' => 'ontology.yaml is not a readable file'];
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => $label.' is not a readable file'];
     }
 
     try {
         $parsed = Yaml::parseFile($path);
     } catch (ParseException $exception) {
-        return ['decision' => 'refuse', 'namespace' => null, 'reason' => 'ontology.yaml is not valid YAML: '.$exception->getMessage()];
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => $label.' is not valid YAML: '.$exception->getMessage()];
     }
 
     $namespace = is_array($parsed) && isset($parsed['namespace']) && is_string($parsed['namespace'])
@@ -62,22 +121,30 @@ function evolayerOntologyPublishDecision(string $path): array
         : null;
 
     if ($namespace === null || $namespace === '') {
-        return ['decision' => 'refuse', 'namespace' => null, 'reason' => 'ontology.yaml declares no namespace'];
+        return ['decision' => 'refuse', 'namespace' => null, 'reason' => $label.' declares no namespace'];
     }
 
     if ($namespace === BASE_NAMESPACE) {
-        return ['decision' => 'publish', 'namespace' => $namespace, 'reason' => 'ontology.yaml declares '.BASE_NAMESPACE];
+        return ['decision' => 'publish', 'namespace' => $namespace, 'reason' => $label.' declares '.BASE_NAMESPACE];
     }
 
-    return ['decision' => 'skip', 'namespace' => $namespace, 'reason' => 'ontology.yaml declares the application namespace ['.$namespace.']'];
+    return ['decision' => 'skip', 'namespace' => $namespace, 'reason' => $label.' declares the application namespace ['.$namespace.']'];
 }
 
-$result = evolayerOntologyPublishDecision($path);
+$result = evolayerOntologyPublishDecision($path, $label);
 
 if ($checkOnly) {
     fwrite(STDOUT, $result['decision'].': '.$result['reason'].PHP_EOL);
 
-    exit($result['decision'] === 'refuse' ? 1 : 0);
+    if ($result['decision'] === 'refuse') {
+        fwrite(STDERR, 'Refused the Base ontology publish: '.rtrim($result['reason'], '.').'. This step wrote nothing'.($pathGiven
+            ? '.'
+            : '; fix ontology.yaml or remove it, then run resync again.').PHP_EOL);
+
+        exit(1);
+    }
+
+    exit(0);
 }
 
 switch ($result['decision']) {
@@ -87,7 +154,7 @@ switch ($result['decision']) {
         exit(0);
 
     case 'refuse':
-        fwrite(STDERR, 'Refused the Base ontology publish: '.$result['reason'].'. Nothing was overwritten; fix ontology.yaml or remove it, then run resync again.'.PHP_EOL);
+        fwrite(STDERR, 'Refused the Base ontology publish: '.rtrim($result['reason'], '.').'. This step wrote nothing; fix ontology.yaml or remove it, then run resync again.'.PHP_EOL);
 
         exit(1);
 

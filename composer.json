@@ -65,6 +65,7 @@
       "npm run build"
     ],
     "evolayer:resync": [
+      "@php scripts/evolayer-publish-ontology.php --check",
       "@php artisan evolayer:resync",
       "@php artisan vendor:publish --tag=evolayer-base-config --force",
       "@php scripts/evolayer-publish-ontology.php",
@@ -133,6 +134,11 @@
       "pestphp/pest-plugin": true,
       "php-http/discovery": true,
       "cweagans/composer-patches": true
+    },
+    "audit": {
+      "ignore": {
+        "PKSA-q4kk-fdbg-szk2": "laravel/ai 0.8.1 (low: no size limit on remote attachment downloads) is held by the exact xuple/evolayer-base 0.2.0 pin, which requires laravel/ai ^0.8.1; the fix needs a Base release that lifts that cap. Waiver expires 2027-01-31. Projects made from the starter don't check whether that date has passed: by then, move the Base pin to a release that allows a fixed laravel/ai (0.11.3 or later in 0.x, 1.2.4 or later in 1.x) and delete this entry, or review the advisory again and set a new date."
+      }
     }
   },
   "minimum-stability": "stable",
