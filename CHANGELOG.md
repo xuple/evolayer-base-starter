@@ -22,7 +22,7 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   `mtdowling/jmespath.php` `2.9.2` → `2.11.0`, and other updates within range:
   76 packages changed in all (71 updated, 4 added, 1 removed). The
   `xuple/evolayer-base` pin stays at exactly `0.2.0`.
-- Updated four more locked packages for six advisories reported on 26–28
+- Updated four locked packages again for six advisories reported on 26–28
   December 2026, after the refresh above: `egulias/email-validator` `4.0.5` →
   `4.0.7` (two high), `league/commonmark` `2.11.4` → `2.12.0` (medium),
   `nesbot/carbon` `3.16.1` → `3.17.0` (medium and low) and `nette/utils`
@@ -30,9 +30,11 @@ this project aims to follow [Semantic Versioning](https://semver.org/).
   `egulias/email-validator`: the SMTP command injection through an unfolded
   line break can't be carried through Laravel's mailer, because
   `symfony/mime` refuses an address that contains control characters, as the
-  advisory itself records; the quadratic CPU use in `RFCValidation` does apply
-  to apps that validate email addresses that way, where a single address of a
-  few hundred KB can hold a PHP worker for seconds.
+  advisory itself records. The quadratic CPU use in `RFCValidation` applies to
+  apps that call `RFCValidation` themselves or through Symfony's validator,
+  where a single address of a few hundred KB can hold a PHP worker for
+  seconds; Laravel's own `email` rule in this lock (13.49.0) refuses an address
+  longer than 254 bytes before it reaches the package.
 - One advisory is waived, not cleared: `PKSA-q4kk-fdbg-szk2` (low, `laravel/ai`:
   no size limit on remote attachment downloads). `xuple/evolayer-base` `0.2.0`
   requires `laravel/ai` `^0.8.1`; the fixed releases are `0.11.3` and later in
